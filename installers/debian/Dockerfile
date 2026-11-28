@@ -33,5 +33,5 @@ ENV         DEBIAN_FRONTEND=noninteractive
 RUN         dpkg --add-architecture i386 \
                 && apt-get update \
                 && apt-get upgrade -y \
-                && apt-get install -y --no-install-recommends ca-certificates curl lib32gcc-s1 libsdl2-2.0-0:i386 git wget \
+                && apt-get install -y --no-install-recommends ca-certificates curl lib32gcc-s1 libsdl2-2.0-0:i386 git jq wget \
                 && rm -rf /var/lib/apt/lists/*

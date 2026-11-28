@@ -53,7 +53,10 @@ e2e_catalog_install_locked() {
 	rm -rf "$dir"
 	mkdir -p "$dir"
 	local rc
+	# Same restrictions as skyportd (install_container_limit_args): keep them in sync.
 	docker run --rm --platform "$E2E_INSTALLER_PLATFORM" \
+		--cap-drop=ALL --cap-add=CHOWN --cap-add=DAC_OVERRIDE --cap-add=FOWNER \
+		--cap-add=SETGID --cap-add=SETUID --pids-limit=4096 --memory=2048m \
 		-v "$dir:/mnt/server" \
 		-v "$ROOT/tests/e2e/$fixture:/install.sh:ro" \
 		"$@" --entrypoint bash "$installer" /install.sh >"$E2E_CACHE/$casename.install.log" 2>&1

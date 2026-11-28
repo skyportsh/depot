@@ -6,4 +6,4 @@ apt install -y curl tar lib32gcc-s1 lib32stdc++6
 
 mkdir -p /mnt/server/steamcmd
 cd /mnt/server/steamcmd
-curl -sSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz
+curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz

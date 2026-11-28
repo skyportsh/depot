@@ -1,6 +1,8 @@
 # Verbatim copy of the install script of the 'minecraft-forge' catalog entry (panel/config/depot.php).
 # Keep it in sync: the e2e tests run it for real inside the installers:debian image.
 #!/bin/bash
+set -eo pipefail
+
 apt update
 apt install -y curl jq openjdk-21-jre-headless
 
