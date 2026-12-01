@@ -20,7 +20,7 @@
 # SOFTWARE.
 #
 
-FROM        --platform=$TARGETOS/$TARGETARCH eclipse-temurin:18-jdk-jammy
+FROM        --platform=$TARGETOS/$TARGETARCH eclipse-temurin:18-jdk-jammy@sha256:ff53f70a043f358b6880f3a94aff4b151b2447a4acf20b2a0e940229d0585248
 
 LABEL       author="Skyport" maintainer="container@skyport"
 

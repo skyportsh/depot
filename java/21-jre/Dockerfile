@@ -21,7 +21,7 @@
 #
 
 # JRE-only flavour (no javac): noticeably smaller, enough to run most servers.
-FROM        --platform=$TARGETOS/$TARGETARCH eclipse-temurin:21-jre
+FROM        --platform=$TARGETOS/$TARGETARCH eclipse-temurin:21-jre@sha256:efbdac94c75eb3fb454923e1e312e3b4756a737bc2fc195b5d4d49f288c498b3
 
 LABEL       author="Skyport" maintainer="container@skyport"
 

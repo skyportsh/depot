@@ -21,12 +21,12 @@
 #
 
 # Stage 1: RCON wrapper dependencies (official node binary + ws module)
-FROM        --platform=$TARGETOS/$TARGETARCH node:24-trixie-slim AS wrapper
+FROM        --platform=$TARGETOS/$TARGETARCH node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143 AS wrapper
 
 RUN         npm install --prefix /wrapper --omit=dev --no-audit --no-fund ws
 
 # Stage 2: final image
-FROM        --platform=$TARGETOS/$TARGETARCH debian:trixie-slim
+FROM        --platform=$TARGETOS/$TARGETARCH debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 LABEL       author="Skyport" maintainer="container@skyport"
 

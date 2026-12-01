@@ -20,7 +20,7 @@
 # SOFTWARE.
 #
 
-ARG         JAVA_IMAGE=ghcr.io/skyportsh/images:java_25
+ARG         JAVA_IMAGE=ghcr.io/skyportsh/images:java_25@sha256:de8b7517561aa3dd0aba17011c4a04ef54fb821a7ba55873b10b9f98a5ae56fa
 FROM        --platform=$TARGETOS/$TARGETARCH ${JAVA_IMAGE}
 
 LABEL       author="Skyport" maintainer="container@skyport"

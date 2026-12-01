@@ -28,7 +28,7 @@
 #
 # @see https://github.com/McModLauncher/modlauncher/issues/91
 
-FROM        --platform=$TARGETOS/$TARGETARCH eclipse-temurin:8-jdk
+FROM        --platform=$TARGETOS/$TARGETARCH eclipse-temurin:8-jdk@sha256:7b89c1ffc8dda7ddbff516ab62e9130261f3968b20443a930a3a11043e32f7b4
 
 LABEL       author="Skyport" maintainer="container@skyport"
 

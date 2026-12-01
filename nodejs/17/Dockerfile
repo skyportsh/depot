@@ -20,7 +20,7 @@
 # SOFTWARE.
 #
 
-FROM        --platform=$TARGETOS/$TARGETARCH node:17-alpine
+FROM        --platform=$TARGETOS/$TARGETARCH node:17-alpine@sha256:76e638eb0d73ac5f0b76d70df3ce1ddad941ac63595d44092b625e2cd557ddbf
 
 LABEL       author="Skyport" maintainer="container@skyport"
 

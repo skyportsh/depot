@@ -20,7 +20,7 @@
 # SOFTWARE.
 #
 
-FROM        --platform=$TARGETOS/$TARGETARCH golang:1.19-alpine
+FROM        --platform=$TARGETOS/$TARGETARCH golang:1.19-alpine@sha256:0ec0646e208ea58e5d29e558e39f2e59fccf39b7bda306cb53bbaff91919eca5
 
 LABEL       author="Skyport" maintainer="container@skyport"
 

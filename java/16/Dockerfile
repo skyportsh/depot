@@ -20,7 +20,7 @@
 # SOFTWARE.
 #
 
-FROM        --platform=$TARGETOS/$TARGETARCH eclipse-temurin:16-jdk-focal
+FROM        --platform=$TARGETOS/$TARGETARCH eclipse-temurin:16-jdk-focal@sha256:3640e449e90d7b4faf38308dfa956516eab7e07cca4931b5f71f08dda3424d48
 
 
 LABEL       author="Skyport" maintainer="container@skyport"

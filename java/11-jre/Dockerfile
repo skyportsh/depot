@@ -29,7 +29,7 @@
 # @see https://github.com/McModLauncher/modlauncher/issues/91
 
 # JRE-only flavour (no javac): noticeably smaller, enough to run most servers.
-FROM        --platform=$TARGETOS/$TARGETARCH eclipse-temurin:11-jre
+FROM        --platform=$TARGETOS/$TARGETARCH eclipse-temurin:11-jre@sha256:a298638ba3974f939a06d284ead417880777f2875a2fe510d0c71727b6bc847c
 
 LABEL       author="Skyport" maintainer="container@skyport"
 

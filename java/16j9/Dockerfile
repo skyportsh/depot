@@ -20,7 +20,7 @@
 # SOFTWARE.
 #
 
-FROM        --platform=$TARGETOS/$TARGETARCH ibm-semeru-runtimes:open-16-jdk
+FROM        --platform=$TARGETOS/$TARGETARCH ibm-semeru-runtimes:open-16-jdk@sha256:9dd65544d9615bd423c03886d5c04cf32d1bb56a57f523437877fda43d049af9
 
 LABEL       author="Skyport" maintainer="container@skyport"
 

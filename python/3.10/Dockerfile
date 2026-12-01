@@ -20,7 +20,7 @@
 # SOFTWARE.
 #
 
-FROM        --platform=$TARGETOS/$TARGETARCH python:3.10-alpine
+FROM        --platform=$TARGETOS/$TARGETARCH python:3.10-alpine@sha256:8ca9f9d0f4df2af674092e7e9d79ce7985e783cecfe070f8ea850801b6520bf7
 
 LABEL       author="Skyport" maintainer="container@skyport"
 
