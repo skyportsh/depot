@@ -70,8 +70,9 @@ fi
 printf "\033[1m\033[33mcontainer@skyport~ \033[0m%s\n" "$PARSED"
 if [ ! -t 1 ] && command -v script >/dev/null 2>&1; then
     # Source binaries block-buffer stdout when not attached to a TTY, hiding startup markers.
+    # Disable ONLCR so the pseudo-TTY keeps LF line endings instead of translating to CRLF.
     export PARSED
-    exec script -q -e -f -c 'exec env ${PARSED}' /dev/null
+    exec script -q -e -f -c 'stty -onlcr 2>/dev/null || true; exec env ${PARSED}' /dev/null
 fi
 # shellcheck disable=SC2086
 exec env ${PARSED}
