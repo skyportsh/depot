@@ -189,25 +189,6 @@ docker_driver_builder() {
 	docker buildx ls 2>/dev/null | awk '$1 !~ /^\\_/ && $2 == "docker" { n = $1; gsub(/\*/, "", n); print n; exit }'
 }
 
-# Run a build command, retrying when QEMU crashes (it segfaults now and then on emulated platforms).
-with_qemu_retry() { # command...
-	local attempt out rc
-	for attempt in 1 2 3; do
-		out="$("$@" 2>&1)"
-		rc=$?
-		if [ "$rc" -eq 0 ]; then
-			printf '%s\n' "$out"
-			return 0
-		fi
-		if ! printf '%s' "$out" | grep -q 'qemu: uncaught target signal'; then
-			break
-		fi
-		printf '  (qemu crashed, retrying %d/3)\n' "$attempt" >&2
-	done
-	printf '%s\n' "$out"
-	return "$rc"
-}
-
 build_local() { # id platform
 	local id="$1" platform="$2" tag dep line builder=""
 	local args=() pull=(--pull)

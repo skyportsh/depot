@@ -92,13 +92,30 @@ cleanup_containers() {
 	CONTAINERS=()
 }
 
+# Run a command, retrying up to 3 times when QEMU user-mode crashes on an
+# emulated platform (mirrors build-time retry for transient qemu-aarch64 segfaults).
+with_qemu_retry() { # command...
+	local attempt out rc
+	for attempt in 1 2 3; do
+		out="$("$@" 2>&1)"
+		rc=$?
+		if [ "$rc" -eq 0 ] || ! printf '%s' "$out" | grep -qE 'qemu: uncaught target signal|fatal error has been detected by the Java Runtime Environment'; then
+			printf '%s\n' "$out"
+			return "$rc"
+		fi
+		printf '  (qemu crashed, retrying %d/3)\n' "$attempt" >&2
+	done
+	printf '%s\n' "$out"
+	return "$rc"
+}
+
 # --- Assertions --------------------------------------------------------------
 
 # check "name" command...: the command must succeed.
 check() {
 	local name="$1" out
 	shift
-	if out=$("$@" 2>&1); then
+	if out=$(with_qemu_retry "$@"); then
 		pass "$name"
 	else
 		fail "$name" "$out"
@@ -109,7 +126,7 @@ check() {
 check_out() {
 	local name="$1" pattern="$2" out
 	shift 2
-	out=$("$@" 2>&1)
+	out=$(with_qemu_retry "$@")
 	if printf '%s' "$out" | grep -qE -- "$pattern"; then
 		pass "$name"
 	else
@@ -121,7 +138,7 @@ check_out() {
 check_not_out() {
 	local name="$1" pattern="$2" out
 	shift 2
-	out=$("$@" 2>&1)
+	out=$(with_qemu_retry "$@")
 	if printf '%s' "$out" | grep -qE -- "$pattern"; then
 		fail "$name (forbidden pattern: $pattern)" "$out"
 	else
@@ -133,7 +150,7 @@ check_not_out() {
 check_rc() {
 	local name="$1" expected="$2" out rc
 	shift 2
-	out=$("$@" 2>&1)
+	out=$(with_qemu_retry "$@")
 	rc=$?
 	if [ "$rc" -eq "$expected" ]; then
 		pass "$name"
@@ -147,7 +164,7 @@ check_tools() {
 	local name="$1" shell="$2" tool missing=""
 	shift 2
 	for tool in "$@"; do
-		if ! run_sh "$shell" "command -v $tool >/dev/null" >/dev/null 2>&1; then
+		if ! with_qemu_retry run_sh "$shell" "command -v $tool >/dev/null" >/dev/null; then
 			missing="$missing $tool"
 		fi
 	done
