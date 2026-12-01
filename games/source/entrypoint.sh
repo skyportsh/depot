@@ -68,5 +68,10 @@ fi
 # Display the command we're running in the output, and then execute it with the env
 # from the container itself.
 printf "\033[1m\033[33mcontainer@skyport~ \033[0m%s\n" "$PARSED"
+if [ ! -t 1 ] && command -v script >/dev/null 2>&1; then
+    # Source binaries block-buffer stdout when not attached to a TTY, hiding startup markers.
+    export PARSED
+    exec script -q -e -f -c 'exec env ${PARSED}' /dev/null
+fi
 # shellcheck disable=SC2086
 exec env ${PARSED}
