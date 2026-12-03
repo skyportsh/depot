@@ -27,6 +27,16 @@ chmod +x /home/container/hytale-downloader/hytale-downloader-linux'
 	check_out "the downloaded server is extracted" 'Server.txt' \
 		run_sh bash "$downloader; bash /entrypoint.sh >/dev/null; ls /home/container" -e HYTALE_PATCHLINE=release -e 'STARTUP=echo x'
 
+	check_out "/java.sh carries the CVE-2026-114938 mitigation (JDK_JAVA_OPTIONS)" '^-XX:-UseBASE64Intrinsics$' \
+		run_sh bash 'bash /entrypoint.sh' -e HYTALE_SERVER_SESSION_TOKEN=tok -e 'STARTUP=printenv JDK_JAVA_OPTIONS'
+
+	check_out "HYTALE_NO_GSP_AUTH=1 drops the GSP session and identity tokens" '^tokens:---$' \
+		run_sh bash 'bash /entrypoint.sh' -e HYTALE_SERVER_SESSION_TOKEN=tok -e HYTALE_SERVER_IDENTITY_TOKEN=id \
+		-e HYTALE_NO_GSP_AUTH=1 -e 'STARTUP=echo tokens:-{{HYTALE_SERVER_SESSION_TOKEN}}-{{HYTALE_SERVER_IDENTITY_TOKEN}}-'
+	check_out "without HYTALE_NO_GSP_AUTH the GSP tokens are kept" '^tokens:-tok-id-$' \
+		run_sh bash 'bash /entrypoint.sh' -e HYTALE_SERVER_SESSION_TOKEN=tok -e HYTALE_SERVER_IDENTITY_TOKEN=id \
+		-e 'STARTUP=echo tokens:-{{HYTALE_SERVER_SESSION_TOKEN}}-{{HYTALE_SERVER_IDENTITY_TOKEN}}-'
+
 	check_out "MaxViewRadius is applied to config.json with jq" '"MaxViewRadius": 12' \
 		run_sh bash 'echo "{\"MaxViewRadius\":4}" > /home/container/config.json; bash /entrypoint.sh >/dev/null; cat /home/container/config.json' \
 		-e HYTALE_SERVER_SESSION_TOKEN=tok -e HYTALE_MAX_VIEW_RADIUS=12 -e 'STARTUP=echo x'

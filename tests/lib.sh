@@ -47,10 +47,11 @@ dr() {
 
 # Run the image entrypoint with a STARTUP command.
 #   run_startup 'echo {{X}}' [docker options...]
+# The end-of-life notice of EOL images is shown without its pause (YOLK_EOL_NAG_DELAY=0).
 run_startup() {
 	local startup="$1"
 	shift
-	dr -e "STARTUP=$startup" "$@" "$IMG"
+	dr -e "STARTUP=$startup" -e YOLK_EOL_NAG_DELAY=0 "$@" "$IMG"
 }
 
 # Run a shell script instead of the entrypoint.
@@ -227,6 +228,22 @@ common_entrypoint_checks() {
 
 	check_rc "a successful command returns 0" 0 \
 		run_startup 'true'
+
+	eol_notice_checks
+}
+
+# End-of-life notice: images of EOL runtimes set YOLK_EOL_NAG_WARNING, and their entrypoint
+# prints a deprecation notice before starting the command; the others must not print it.
+eol_notice_checks() {
+	if docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$IMG" | grep -q '^YOLK_EOL_NAG_WARNING='; then
+		check_out "end-of-life image: the deprecation notice is printed" 'DEPRECATION WARNING' \
+			run_startup 'true'
+		check_out "end-of-life image: the command still runs after the notice" '^eol-ok$' \
+			run_startup 'echo eol-ok'
+	else
+		check_not_out "supported image: no deprecation notice" 'DEPRECATION WARNING' \
+			run_startup 'true'
+	fi
 }
 
 # Optional network test (DEPOT_TEST_NETWORK=0 to disable).
