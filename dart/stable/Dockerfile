@@ -47,6 +47,10 @@ RUN         apt-get update \
 
 USER        container
 ENV         USER=container HOME=/home/container
+# The official image puts /root/.pub-cache/bin on PATH, which the container user cannot
+# read (exec then fails with 126 instead of 127): use a pub cache in the home directory.
+ENV         PUB_CACHE=/home/container/.pub-cache \
+            PATH=/usr/lib/dart/bin:/home/container/.pub-cache/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 WORKDIR     /home/container
 
 COPY        ./entrypoint.sh /entrypoint.sh

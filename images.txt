@@ -219,7 +219,7 @@ redis-8|redis|redis/8/Dockerfile|ghcr.io/skyportsh/images:redis_8|linux/amd64,li
 game-altv|games/altv|games/altv/Dockerfile|ghcr.io/skyportsh/games:altv|linux/amd64|game-generic|dotnet-sdk-8.0,libsdl2-2.0-0,tini|||3200
 game-arma3|games/arma3|games/arma3/Dockerfile|ghcr.io/skyportsh/games:arma3|linux/amd64|game-bohemia|libtbb2:i386,libnss-wrapper:i386,lib32stdc++6|||350
 game-conan_exiles|games/conan_exiles|games/conan_exiles/Dockerfile|ghcr.io/skyportsh/games:conan_exiles|linux/amd64|game-steam|lib32gcc-s1,xvfb,libsdl2-2.0-0:i386|||800
-game-dayz|games/dayz|games/dayz/Dockerfile|ghcr.io/skyportsh/games:dayz|linux/amd64|game-bohemia|libnss-wrapper,lib32stdc++6,libcap2|||350
+game-dayz|games/dayz|games/dayz/Dockerfile|ghcr.io/skyportsh/games:dayz|linux/amd64|game-bohemia|libnss-wrapper,lib32stdc++6,libcap2:amd64|||350
 game-minetest|games/minetest|games/minetest/Dockerfile|ghcr.io/skyportsh/games:minetest|linux/amd64,linux/arm64|game-generic|minetest,tzdata|||650
 # MOHAA is built on the depot Debian 12 image (BASE_IMAGE), built and tested right before it.
 game-mohaa|games/mohaa|games/mohaa/Dockerfile|ghcr.io/skyportsh/games:mohaa|linux/amd64|game-generic|libstdc++5:i386,lib32stdc++6|BASE_IMAGE={os-debian-bookworm}|os-debian-bookworm|1000

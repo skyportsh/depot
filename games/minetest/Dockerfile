@@ -31,7 +31,8 @@ LABEL       org.opencontainers.image.licenses=MIT
 ENV         DEBIAN_FRONTEND=noninteractive
 
 # Luanti (formerly Minetest) from the developers' stable PPA.
-RUN         apt-get update \
+RUN         printf 'Acquire::Retries "5";\nAcquire::http::Timeout "60";\n' > /etc/apt/apt.conf.d/80-retries \
+                && apt-get update \
                 && apt-get install -y --no-install-recommends curl ca-certificates openssl git tar gnupg2 sqlite3 \
                     fontconfig tzdata iproute2 libfreetype6 software-properties-common \
                 && add-apt-repository -y ppa:minetestdevs/stable \

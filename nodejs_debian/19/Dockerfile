@@ -44,9 +44,9 @@ RUN         apt-get update \
                 && rm -rf /var/lib/apt/lists/* \
                 && useradd -m -d /home/container -s /bin/bash container
 
-# TypeScript tooling, as in upstream Yolks. @types/node follows the runtime's major version.
-RUN         npm install --global --no-audit --no-fund npm@9 typescript ts-node @types/node@19 \
-                && npm cache clean --force
+# TypeScript tooling, as in upstream Yolks. @types/node follows the runtime's major version (odd releases have no types of their own: the previous LTS's).
+RUN         npm install --global --no-audit --no-fund npm@9 typescript@5 ts-node @types/node@18 \
+                && rm -rf /root/.npm
 
 USER        container
 ENV         USER=container HOME=/home/container

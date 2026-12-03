@@ -41,7 +41,9 @@ RUN         dpkg --add-architecture i386 \
                 && sed -i 's/^# *\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen \
                 && locale-gen \
                 && rm -rf /var/lib/apt/lists/* \
-                && useradd -m -d /home/container -s /bin/bash container
+                && useradd -m -d /home/container -s /bin/bash container \
+                # Ubuntu creates homes 0750: let an arbitrary UID with GID 0 (NSS wrapper) use it.
+                && chgrp 0 /home/container && chmod 0775 /home/container
 
 ENV         LANG=en_US.UTF-8
 
