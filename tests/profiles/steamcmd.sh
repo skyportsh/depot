@@ -13,7 +13,7 @@ profile_main() {
 			run_startup 'printenv STEAM_COMPAT_DATA_PATH' -e SRCDS_APPID=1 -e AUTO_UPDATE=0 -e PROTON_AUTO_XVFB=0
 		check_out "STARTUP: a variable value is never interpreted as shell code" '\$\(echo PWNED\)' \
 			run_startup 'echo {{X}}' -e 'X=$(echo PWNED)' -e SRCDS_APPID=1 -e AUTO_UPDATE=0 -e PROTON_AUTO_XVFB=0
-		check_tools "Proton tooling is present" bash proton winetricks protontricks Xvfb wine64 rcon tini
+		check_tools "Proton tooling is present" bash proton winetricks protontricks Xvfb wine rcon tini
 	else
 		common_entrypoint_checks
 		check_out "base system is $EXPECT" "^${EXPECT//./\\.}" \

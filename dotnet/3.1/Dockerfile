@@ -60,6 +60,8 @@ RUN         set -eux \
                 && rm -rf /var/lib/apt/lists/*
 
 ENV         DOTNET_ROOT=/usr/share/dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+# .NET Core 3.1 only probes ICU versions older than Debian 12's libicu72: run in invariant mode.
+ENV         DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
 
 USER        container
 ENV         USER=container HOME=/home/container

@@ -8,7 +8,13 @@ profile_main() {
 	check_tools "server and client are present" bash redis-server redis-cli tini
 
 	local name="depot-redis-$$"
-	start_bg "$name" -e 'STARTUP=redis-server --port 6379 --bind 127.0.0.1 --dir /home/container' "$IMG"
+	# Redis 6.2+ refuses to start on arm64 kernels it believes have the COW bug; QEMU's emulated
+	# kernel version trips that check in CI, so only the tests silence it there.
+	local extra=""
+	if [ "$PLATFORM" = "linux/arm64" ] && [ "${EXPECT%%.*}" -ge 6 ]; then
+		extra=" --ignore-warnings ARM64-COW-BUG"
+	fi
+	start_bg "$name" -e "STARTUP=redis-server --port 6379 --bind 127.0.0.1 --dir /home/container${extra}" "$IMG"
 	if wait_log "$name" 'Ready to accept connections' 60; then
 		pass "the server starts from the entrypoint"
 	else
