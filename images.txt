@@ -44,6 +44,9 @@ java-17|java|java/17/Dockerfile|ghcr.io/skyportsh/images:java_17|linux/amd64,lin
 java-18|java|java/18/Dockerfile|ghcr.io/skyportsh/images:java_18|linux/amd64,linux/arm64|java|18|||1120
 java-19|java|java/19/Dockerfile|ghcr.io/skyportsh/images:java_19|linux/amd64,linux/arm64|java|19|||1140
 java-21|java|java/21/Dockerfile|ghcr.io/skyportsh/images:java_21|linux/amd64,linux/arm64|java|21|||1080
+java-22|java|java/22/Dockerfile|ghcr.io/skyportsh/images:java_22|linux/amd64,linux/arm64|java|22|||1100
+java-23|java|java/23/Dockerfile|ghcr.io/skyportsh/images:java_23|linux/amd64,linux/arm64|java|23|||1100
+java-24|java|java/24/Dockerfile|ghcr.io/skyportsh/images:java_24|linux/amd64,linux/arm64|java|24|||1100
 java-25|java|java/25/Dockerfile|ghcr.io/skyportsh/images:java_25|linux/amd64,linux/arm64|java|25|||910
 
 # --- Java (Temurin, JRE only: smaller, no javac) ---------------------------------

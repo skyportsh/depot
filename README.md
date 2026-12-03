@@ -117,6 +117,12 @@ upstream tag, but they no longer receive upstream security fixes.
   - `ghcr.io/skyportsh/images:java_19j9`
 - [`java/21`](https://github.com/skyportsh/depot/tree/master/java/21)
   - `ghcr.io/skyportsh/images:java_21`
+- [`java/22`](https://github.com/skyportsh/depot/tree/master/java/22)
+  - `ghcr.io/skyportsh/images:java_22`
+- [`java/23`](https://github.com/skyportsh/depot/tree/master/java/23)
+  - `ghcr.io/skyportsh/images:java_23`
+- [`java/24`](https://github.com/skyportsh/depot/tree/master/java/24)
+  - `ghcr.io/skyportsh/images:java_24`
 - [`java/25`](https://github.com/skyportsh/depot/tree/master/java/25)
   - `ghcr.io/skyportsh/images:java_25`
 
