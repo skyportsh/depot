@@ -19,31 +19,21 @@ on:
   push:
     branches:
       - master
-    paths:
-      - images.txt
-      - tests/**
-      - scripts/**
-      - oses/**
-      - installers/**
-      - go/**
-      - java/**
-      - nodejs/**
-      - python/**
-      - games/**
-      - .github/workflows/images.yml
+    # Every image directory triggers a run; scripts/matrix.sh then builds only the
+    # images the changed files affect. Documentation alone never triggers one.
+    paths-ignore:
+      - "**.md"
+      - LICENSE.md
+      - .editorconfig
+      - .gitignore
   pull_request:
-    paths:
-      - images.txt
-      - tests/**
-      - scripts/**
-      - oses/**
-      - installers/**
-      - go/**
-      - java/**
-      - nodejs/**
-      - python/**
-      - games/**
-      - .github/workflows/images.yml
+    # Every image directory triggers a run; scripts/matrix.sh then builds only the
+    # images the changed files affect. Documentation alone never triggers one.
+    paths-ignore:
+      - "**.md"
+      - LICENSE.md
+      - .editorconfig
+      - .gitignore
 
 permissions:
   contents: read
