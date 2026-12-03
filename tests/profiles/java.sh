@@ -46,6 +46,12 @@ JAVA
 javac T.java && java T'
 	fi
 
+	# CVE-2026-114938: the entrypoint disables the HotSpot Base64 intrinsics, keeping the egg's own options.
+	check_out "JDK_JAVA_OPTIONS disables the Base64 intrinsics (CVE-2026-114938)" '^-XX:-UseBASE64Intrinsics$' \
+		run_startup 'printenv JDK_JAVA_OPTIONS'
+	check_out "an existing JDK_JAVA_OPTIONS is kept (the flag is appended)" '^-Ddepot=1 -XX:-UseBASE64Intrinsics$' \
+		run_startup 'printenv JDK_JAVA_OPTIONS' -e JDK_JAVA_OPTIONS=-Ddepot=1
+
 	check "Minecraft-like startup works (Xms/Xmx through STARTUP)" \
 		run_startup 'java -Xms16M -Xmx{{SERVER_MEMORY}}M -version' -e SERVER_MEMORY=96
 
