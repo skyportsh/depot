@@ -91,3 +91,155 @@ game-rust|games/rust|games/rust/Dockerfile|ghcr.io/skyportsh/games:rust|linux/am
 game-source|games/source|games/source/Dockerfile|ghcr.io/skyportsh/games:source|linux/amd64|game-source||||410
 # Hytale is built on top of java-25 (JAVA_IMAGE), which is built and tested right before it.
 game-hytale|games/hytale|games/hytale/Dockerfile|ghcr.io/skyportsh/games:hytale|linux/amd64|game-hytale||JAVA_IMAGE={java-25}|java-25|920
+
+# --- Base systems (tini, from Yolks) -------------------------------------------
+# os-debian-trixie publishes the existing oses/debian (already Debian 13) under Yolks' debian_trixie name.
+os-debian-trixie|oses/debian|oses/debian/Dockerfile|ghcr.io/skyportsh/images:debian_trixie|linux/amd64,linux/arm64|os-debian||||480
+os-alpine-tini|oses/alpine_tini|oses/alpine_tini/Dockerfile|ghcr.io/skyportsh/images:alpine_tini|linux/amd64,linux/arm64|os-tini|alpine-3|||40
+os-debian-bookworm|oses/debian_bookworm|oses/debian_bookworm/Dockerfile|ghcr.io/skyportsh/images:debian_bookworm|linux/amd64,linux/arm64|os-tini|debian-12|||1600
+os-ubuntu-24.04|oses/ubuntu_24.04|oses/ubuntu_24.04/Dockerfile|ghcr.io/skyportsh/images:ubuntu_24.04|linux/amd64,linux/arm64|os-tini|ubuntu-24.04|||1700
+
+# --- Installers (from Yolks) ----------------------------------------------------
+installer-debian-bookworm|installers|installers/debian_bookworm/Dockerfile|ghcr.io/skyportsh/installers:debian_bookworm|linux/amd64,linux/arm64|installer-generic|debian-12|||220
+installer-ubuntu|installers|installers/ubuntu/Dockerfile|ghcr.io/skyportsh/installers:ubuntu|linux/amd64,linux/arm64|installer-generic|ubuntu-22.04|||200
+
+# --- SteamCMD (amd64) -------------------------------------------------------------
+steamcmd-debian|steamcmd|steamcmd/debian/Dockerfile|ghcr.io/skyportsh/steamcmd:debian|linux/amd64|steamcmd|debian-12|||900
+steamcmd-ubuntu|steamcmd|steamcmd/ubuntu/Dockerfile|ghcr.io/skyportsh/steamcmd:ubuntu|linux/amd64|steamcmd|ubuntu-22.04|||1000
+steamcmd-ubuntu-24.04|steamcmd|steamcmd/ubuntu_24.04/Dockerfile|ghcr.io/skyportsh/steamcmd:ubuntu_24.04|linux/amd64|steamcmd|ubuntu-24.04|||1000
+steamcmd-dotnet|steamcmd|steamcmd/dotnet/Dockerfile|ghcr.io/skyportsh/steamcmd:dotnet|linux/amd64|steamcmd|debian-12|||2600
+steamcmd-sniper|steamcmd|steamcmd/sniper/Dockerfile|ghcr.io/skyportsh/steamcmd:sniper|linux/amd64|steamcmd|steamrt-3|||1500
+steamcmd-proton|steamcmd|steamcmd/proton/Dockerfile|ghcr.io/skyportsh/steamcmd:proton|linux/amd64|steamcmd|proton|||3500
+
+# --- Voice ----------------------------------------------------------------------
+voice-mumble|voice/mumble|voice/mumble/Dockerfile|ghcr.io/skyportsh/images:voice_mumble|linux/amd64,linux/arm64|voice-mumble||||260
+
+# --- Bun ----------------------------------------------------------------------
+bun-latest|bun|bun/latest/Dockerfile|ghcr.io/skyportsh/images:bun_latest|linux/amd64,linux/arm64|bun|1|||900
+bun-canary|bun|bun/canary/Dockerfile|ghcr.io/skyportsh/images:bun_canary|linux/amd64,linux/arm64|bun|1|||900
+
+# --- Dart ---------------------------------------------------------------------
+dart-2.17|dart|dart/2.17/Dockerfile|ghcr.io/skyportsh/images:dart_2.17|linux/amd64,linux/arm64|dart|2.17|||1100
+dart-2.18|dart|dart/2.18/Dockerfile|ghcr.io/skyportsh/images:dart_2.18|linux/amd64,linux/arm64|dart|2.18|||1100
+dart-2.19|dart|dart/2.19/Dockerfile|ghcr.io/skyportsh/images:dart_2.19|linux/amd64,linux/arm64|dart|2.19|||1100
+dart-3.3|dart|dart/3.3/Dockerfile|ghcr.io/skyportsh/images:dart_3.3|linux/amd64,linux/arm64|dart|3.3|||1100
+dart-stable|dart|dart/stable/Dockerfile|ghcr.io/skyportsh/images:dart_stable|linux/amd64,linux/arm64|dart|3|||1100
+
+# --- .NET (SDK, verified against Microsoft's release metadata) -----------------------
+dotnet-2.1|dotnet|dotnet/2.1/Dockerfile|ghcr.io/skyportsh/images:dotnet_2.1|linux/amd64,linux/arm64|dotnet|2.1|BASE_IMAGE={os-debian-bookworm}|os-debian-bookworm|1500
+dotnet-3.1|dotnet|dotnet/3.1/Dockerfile|ghcr.io/skyportsh/images:dotnet_3.1|linux/amd64,linux/arm64|dotnet|3.1|BASE_IMAGE={os-debian-bookworm}|os-debian-bookworm|1500
+dotnet-5|dotnet|dotnet/5/Dockerfile|ghcr.io/skyportsh/images:dotnet_5|linux/amd64,linux/arm64|dotnet|5.0|BASE_IMAGE={os-debian-bookworm}|os-debian-bookworm|1500
+dotnet-6|dotnet|dotnet/6/Dockerfile|ghcr.io/skyportsh/images:dotnet_6|linux/amd64,linux/arm64|dotnet|6.0|BASE_IMAGE={os-debian-bookworm}|os-debian-bookworm|1500
+dotnet-7|dotnet|dotnet/7/Dockerfile|ghcr.io/skyportsh/images:dotnet_7|linux/amd64,linux/arm64|dotnet|7.0|BASE_IMAGE={os-debian-bookworm}|os-debian-bookworm|1500
+dotnet-8|dotnet|dotnet/8/Dockerfile|ghcr.io/skyportsh/images:dotnet_8|linux/amd64,linux/arm64|dotnet|8.0|BASE_IMAGE={os-debian-bookworm}|os-debian-bookworm|1500
+dotnet-9|dotnet|dotnet/9/Dockerfile|ghcr.io/skyportsh/images:dotnet_9|linux/amd64,linux/arm64|dotnet|9.0|BASE_IMAGE={os-debian-bookworm}|os-debian-bookworm|1500
+dotnet-10|dotnet|dotnet/10/Dockerfile|ghcr.io/skyportsh/images:dotnet_10|linux/amd64,linux/arm64|dotnet|10.0|BASE_IMAGE={os-debian-bookworm}|os-debian-bookworm|1500
+
+# --- Elixir -------------------------------------------------------------------
+elixir-1.12|elixir|elixir/1.12/Dockerfile|ghcr.io/skyportsh/images:elixir_1.12|linux/amd64,linux/arm64|elixir|1.12|||700
+elixir-1.13|elixir|elixir/1.13/Dockerfile|ghcr.io/skyportsh/images:elixir_1.13|linux/amd64,linux/arm64|elixir|1.13|||700
+elixir-1.14|elixir|elixir/1.14/Dockerfile|ghcr.io/skyportsh/images:elixir_1.14|linux/amd64,linux/arm64|elixir|1.14|||700
+elixir-1.15|elixir|elixir/1.15/Dockerfile|ghcr.io/skyportsh/images:elixir_1.15|linux/amd64,linux/arm64|elixir|1.15|||700
+elixir-latest|elixir|elixir/latest/Dockerfile|ghcr.io/skyportsh/images:elixir_latest|linux/amd64,linux/arm64|elixir|1|||700
+
+# --- Erlang/OTP (Alpine) -------------------------------------------------------
+erlang-22|erlang|erlang/22/Dockerfile|ghcr.io/skyportsh/images:erlang_22|linux/amd64,linux/arm64|erlang|22|||450
+erlang-23|erlang|erlang/23/Dockerfile|ghcr.io/skyportsh/images:erlang_23|linux/amd64,linux/arm64|erlang|23|||450
+erlang-24|erlang|erlang/24/Dockerfile|ghcr.io/skyportsh/images:erlang_24|linux/amd64,linux/arm64|erlang|24|||450
+erlang-25|erlang|erlang/25/Dockerfile|ghcr.io/skyportsh/images:erlang_25|linux/amd64,linux/arm64|erlang|25|||450
+erlang-26|erlang|erlang/26/Dockerfile|ghcr.io/skyportsh/images:erlang_26|linux/amd64,linux/arm64|erlang|26|||450
+
+# --- Mono ---------------------------------------------------------------------
+mono-latest|mono|mono/latest/Dockerfile|ghcr.io/skyportsh/images:mono_latest|linux/amd64,linux/arm64|mono|6|BASE_IMAGE={os-debian-bookworm}|os-debian-bookworm|1600
+
+# --- Rust (language toolchains, rustup) ------------------------------------------
+rust-1.31|rust|rust/1.31/Dockerfile|ghcr.io/skyportsh/images:rust_1.31|linux/amd64,linux/arm64|rust-lang|1.31|BASE_IMAGE={os-debian}|os-debian|1500
+rust-1.56|rust|rust/1.56/Dockerfile|ghcr.io/skyportsh/images:rust_1.56|linux/amd64,linux/arm64|rust-lang|1.56|BASE_IMAGE={os-debian}|os-debian|1500
+rust-1.60|rust|rust/1.60/Dockerfile|ghcr.io/skyportsh/images:rust_1.60|linux/amd64,linux/arm64|rust-lang|1.60|BASE_IMAGE={os-debian}|os-debian|1500
+rust-latest|rust|rust/latest/Dockerfile|ghcr.io/skyportsh/images:rust_latest|linux/amd64,linux/arm64|rust-lang|1|BASE_IMAGE={os-debian}|os-debian|1500
+
+# --- box64 (x86_64 emulation on arm64) ----------------------------------------------
+box64|box64|box64/Dockerfile|ghcr.io/skyportsh/images:box64|linux/arm64|box64||BASE_IMAGE={os-debian-bookworm}|os-debian-bookworm|1200
+
+# --- Node.js (Debian) --------------------------------------------------------
+# Debian-based Node.js with a build toolchain (native modules) and TypeScript tooling.
+# Published with a _debian suffix so the tags never collide with the Alpine nodejs_<n> images.
+nodejs-debian-12|nodejs_debian|nodejs_debian/12/Dockerfile|ghcr.io/skyportsh/images:nodejs_12_debian|linux/amd64,linux/arm64|nodejs-debian|12|||1400
+nodejs-debian-14|nodejs_debian|nodejs_debian/14/Dockerfile|ghcr.io/skyportsh/images:nodejs_14_debian|linux/amd64,linux/arm64|nodejs-debian|14|||1400
+nodejs-debian-16|nodejs_debian|nodejs_debian/16/Dockerfile|ghcr.io/skyportsh/images:nodejs_16_debian|linux/amd64,linux/arm64|nodejs-debian|16|||1400
+nodejs-debian-17|nodejs_debian|nodejs_debian/17/Dockerfile|ghcr.io/skyportsh/images:nodejs_17_debian|linux/amd64,linux/arm64|nodejs-debian|17|||1400
+nodejs-debian-18|nodejs_debian|nodejs_debian/18/Dockerfile|ghcr.io/skyportsh/images:nodejs_18_debian|linux/amd64,linux/arm64|nodejs-debian|18|||1400
+nodejs-debian-19|nodejs_debian|nodejs_debian/19/Dockerfile|ghcr.io/skyportsh/images:nodejs_19_debian|linux/amd64,linux/arm64|nodejs-debian|19|||1400
+nodejs-debian-20|nodejs_debian|nodejs_debian/20/Dockerfile|ghcr.io/skyportsh/images:nodejs_20_debian|linux/amd64,linux/arm64|nodejs-debian|20|||1400
+nodejs-debian-21|nodejs_debian|nodejs_debian/21/Dockerfile|ghcr.io/skyportsh/images:nodejs_21_debian|linux/amd64,linux/arm64|nodejs-debian|21|||1400
+nodejs-debian-22|nodejs_debian|nodejs_debian/22/Dockerfile|ghcr.io/skyportsh/images:nodejs_22_debian|linux/amd64,linux/arm64|nodejs-debian|22|||1400
+nodejs-debian-23|nodejs_debian|nodejs_debian/23/Dockerfile|ghcr.io/skyportsh/images:nodejs_23_debian|linux/amd64,linux/arm64|nodejs-debian|23|||1400
+nodejs-debian-24|nodejs_debian|nodejs_debian/24/Dockerfile|ghcr.io/skyportsh/images:nodejs_24_debian|linux/amd64,linux/arm64|nodejs-debian|24|||1400
+nodejs-debian-25|nodejs_debian|nodejs_debian/25/Dockerfile|ghcr.io/skyportsh/images:nodejs_25_debian|linux/amd64,linux/arm64|nodejs-debian|25|||1400
+
+# --- Python (Debian) ---------------------------------------------------------
+# Debian-based Python with a build toolchain. Published with a _debian suffix (see Node.js).
+python-debian-2.7|python_debian|python_debian/2.7/Dockerfile|ghcr.io/skyportsh/images:python_2.7_debian|linux/amd64,linux/arm64|python-debian|2.7|||1300
+python-debian-3.7|python_debian|python_debian/3.7/Dockerfile|ghcr.io/skyportsh/images:python_3.7_debian|linux/amd64,linux/arm64|python-debian|3.7|||1300
+python-debian-3.8|python_debian|python_debian/3.8/Dockerfile|ghcr.io/skyportsh/images:python_3.8_debian|linux/amd64,linux/arm64|python-debian|3.8|||1300
+python-debian-3.9|python_debian|python_debian/3.9/Dockerfile|ghcr.io/skyportsh/images:python_3.9_debian|linux/amd64,linux/arm64|python-debian|3.9|||1300
+python-debian-3.10|python_debian|python_debian/3.10/Dockerfile|ghcr.io/skyportsh/images:python_3.10_debian|linux/amd64,linux/arm64|python-debian|3.10|||1300
+python-debian-3.11|python_debian|python_debian/3.11/Dockerfile|ghcr.io/skyportsh/images:python_3.11_debian|linux/amd64,linux/arm64|python-debian|3.11|||1300
+python-debian-3.12|python_debian|python_debian/3.12/Dockerfile|ghcr.io/skyportsh/images:python_3.12_debian|linux/amd64,linux/arm64|python-debian|3.12|||1300
+python-debian-3.13|python_debian|python_debian/3.13/Dockerfile|ghcr.io/skyportsh/images:python_3.13_debian|linux/amd64,linux/arm64|python-debian|3.13|||1300
+python-debian-3.14|python_debian|python_debian/3.14/Dockerfile|ghcr.io/skyportsh/images:python_3.14_debian|linux/amd64,linux/arm64|python-debian|3.14|||1300
+
+# --- MariaDB -----------------------------------------------------------------
+mariadb-10.6|mariadb|mariadb/10.6/Dockerfile|ghcr.io/skyportsh/images:mariadb_10.6|linux/amd64,linux/arm64|mariadb|10.6|||700
+mariadb-10.11|mariadb|mariadb/10.11/Dockerfile|ghcr.io/skyportsh/images:mariadb_10.11|linux/amd64,linux/arm64|mariadb|10.11|||700
+mariadb-11.4|mariadb|mariadb/11.4/Dockerfile|ghcr.io/skyportsh/images:mariadb_11.4|linux/amd64,linux/arm64|mariadb|11.4|||700
+mariadb-11.6|mariadb|mariadb/11.6/Dockerfile|ghcr.io/skyportsh/images:mariadb_11.6|linux/amd64,linux/arm64|mariadb|11.6|||700
+mariadb-11.8|mariadb|mariadb/11.8/Dockerfile|ghcr.io/skyportsh/images:mariadb_11.8|linux/amd64,linux/arm64|mariadb|11.8|||700
+
+# --- MongoDB -----------------------------------------------------------------
+mongodb-7|mongodb|mongodb/7/Dockerfile|ghcr.io/skyportsh/images:mongodb_7|linux/amd64,linux/arm64|mongodb|7|||1300
+mongodb-8|mongodb|mongodb/8/Dockerfile|ghcr.io/skyportsh/images:mongodb_8|linux/amd64,linux/arm64|mongodb|8|||1300
+
+# --- PostgreSQL (Alpine) -----------------------------------------------------
+postgres-13|postgres|postgres/13/Dockerfile|ghcr.io/skyportsh/images:postgres_13|linux/amd64,linux/arm64|postgres|13|||500
+postgres-14|postgres|postgres/14/Dockerfile|ghcr.io/skyportsh/images:postgres_14|linux/amd64,linux/arm64|postgres|14|||500
+postgres-15|postgres|postgres/15/Dockerfile|ghcr.io/skyportsh/images:postgres_15|linux/amd64,linux/arm64|postgres|15|||500
+postgres-16|postgres|postgres/16/Dockerfile|ghcr.io/skyportsh/images:postgres_16|linux/amd64,linux/arm64|postgres|16|||500
+postgres-17|postgres|postgres/17/Dockerfile|ghcr.io/skyportsh/images:postgres_17|linux/amd64,linux/arm64|postgres|17|||500
+postgres-18|postgres|postgres/18/Dockerfile|ghcr.io/skyportsh/images:postgres_18|linux/amd64,linux/arm64|postgres|18|||500
+
+# --- Redis -------------------------------------------------------------------
+redis-5|redis|redis/5/Dockerfile|ghcr.io/skyportsh/images:redis_5|linux/amd64,linux/arm64|redis|5|||350
+redis-6|redis|redis/6/Dockerfile|ghcr.io/skyportsh/images:redis_6|linux/amd64,linux/arm64|redis|6|||350
+redis-7|redis|redis/7/Dockerfile|ghcr.io/skyportsh/images:redis_7|linux/amd64,linux/arm64|redis|7|||350
+redis-8|redis|redis/8/Dockerfile|ghcr.io/skyportsh/images:redis_8|linux/amd64,linux/arm64|redis|8|||350
+
+# --- Games (ported from Yolks) ------------------------------------------------------
+# EXPECT of game-generic / game-steam / game-bohemia = comma-separated dpkg packages the game needs.
+game-altv|games/altv|games/altv/Dockerfile|ghcr.io/skyportsh/games:altv|linux/amd64|game-generic|dotnet-sdk-8.0,libsdl2-2.0-0,tini|||3200
+game-arma3|games/arma3|games/arma3/Dockerfile|ghcr.io/skyportsh/games:arma3|linux/amd64|game-bohemia|libtbb2:i386,libnss-wrapper:i386,lib32stdc++6|||350
+game-conan_exiles|games/conan_exiles|games/conan_exiles/Dockerfile|ghcr.io/skyportsh/games:conan_exiles|linux/amd64|game-steam|lib32gcc-s1,xvfb,libsdl2-2.0-0:i386|||800
+game-dayz|games/dayz|games/dayz/Dockerfile|ghcr.io/skyportsh/games:dayz|linux/amd64|game-bohemia|libnss-wrapper,lib32stdc++6,libcap2|||350
+game-minetest|games/minetest|games/minetest/Dockerfile|ghcr.io/skyportsh/games:minetest|linux/amd64,linux/arm64|game-generic|minetest,tzdata|||650
+# MOHAA is built on the depot Debian 12 image (BASE_IMAGE), built and tested right before it.
+game-mohaa|games/mohaa|games/mohaa/Dockerfile|ghcr.io/skyportsh/games:mohaa|linux/amd64|game-generic|libstdc++5:i386,lib32stdc++6|BASE_IMAGE={os-debian-bookworm}|os-debian-bookworm|1000
+game-mta|games/mta|games/mta/Dockerfile|ghcr.io/skyportsh/games:mta|linux/amd64,linux/arm64|game-generic|liblua5.1-0,libmysqlclient-dev|||900
+game-samp|games/samp|games/samp/Dockerfile|ghcr.io/skyportsh/games:samp|linux/amd64|game-generic|libtbb12:i386,lib32stdc++6,libssl1.1:i386|||500
+game-source_bookworm|games/source_bookworm|games/source_bookworm/Dockerfile|ghcr.io/skyportsh/games:source_bookworm|linux/amd64|game-steam|lib32gcc-s1,lib32stdc++6,libssl1.1|||650
+game-valheim|games/valheim|games/valheim/Dockerfile|ghcr.io/skyportsh/games:valheim|linux/amd64|game-steam|libnss-wrapper,libpulse0,libsdl2-2.0-0:i386|||900
+
+# --- Wine ---------------------------------------------------------------------------
+# Built on the depot Debian 13 image (BASE_IMAGE). EXPECT = WineHQ branch.
+wine-latest|wine|wine/latest/Dockerfile|ghcr.io/skyportsh/images:wine_latest|linux/amd64|wine|stable|BASE_IMAGE={os-debian}|os-debian|2600
+wine-devel|wine|wine/devel/Dockerfile|ghcr.io/skyportsh/images:wine_devel|linux/amd64|wine|devel|BASE_IMAGE={os-debian}|os-debian|2600
+wine-staging|wine|wine/staging/Dockerfile|ghcr.io/skyportsh/images:wine_staging|linux/amd64|wine|staging|BASE_IMAGE={os-debian}|os-debian|2600
+
+# --- Bots ---------------------------------------------------------------------------
+# EXPECT = comma-separated tools that must be in the PATH.
+bot-bastion|bot/bastion|bot/bastion/Dockerfile|ghcr.io/skyportsh/images:bot_bastion|linux/amd64,linux/arm64|bot|mongod,node,npm,python3,nc|||1700
+bot-parkertron|bot/parkertron|bot/parkertron/Dockerfile|ghcr.io/skyportsh/images:bot_parkertron|linux/amd64,linux/arm64|bot|ip|||550
+bot-red|bot/red|bot/red/Dockerfile|ghcr.io/skyportsh/images:bot_red|linux/amd64,linux/arm64|bot|python3,pip,java,ffmpeg,git|||1900
+bot-sinusbot|bot/sinusbot|bot/sinusbot/Dockerfile|ghcr.io/skyportsh/images:bot_sinusbot|linux/amd64,linux/arm64|bot|Xvfb,ffmpeg,python3,curl|||1100
+
+# --- Apps ---------------------------------------------------------------------------
+app-uptimekuma|apps/uptimekuma|apps/uptimekuma/Dockerfile|ghcr.io/skyportsh/apps:uptimekuma|linux/amd64,linux/arm64|app-uptimekuma|22|||1400
