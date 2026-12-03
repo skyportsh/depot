@@ -37,6 +37,21 @@ cd /home/container || exit 1
 printf "\033[1m\033[33mcontainer@skyport~ \033[0mgo version\n"
 go version
 
+# End-of-life marker: the image sets YOLK_EOL_NAG_WARNING when its runtime no longer
+# receives upstream security fixes. YOLK_EOL_NAG_DELAY (seconds, default 10) controls the pause.
+if [ "${YOLK_EOL_NAG_WARNING+x}" ]; then
+	echo "======================================================================"
+	echo "DEPRECATION WARNING:"
+	echo "This version of the Go image has been marked as end-of-life."
+	echo "Please migrate to a supported version as soon as possible to ensure"
+	echo "continued security updates and support."
+	echo "This image will be removed/disabled in the near future."
+	echo "======================================================================"
+
+	echo "Execution will continue in ${YOLK_EOL_NAG_DELAY:-10} seconds..."
+	sleep "${YOLK_EOL_NAG_DELAY:-10}"
+fi
+
 # Convert all of the "{{VARIABLE}}" parts of the command into the expected shell
 # variable format of "${VARIABLE}" before evaluating the string and automatically
 # replacing the values.

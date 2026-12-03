@@ -56,8 +56,10 @@ sample of the images it covers, and a change to the test framework or the workfl
 Documentation-only changes rebuild nothing. The monthly run rebuilds everything to pick up base image security updates,
 and a manual run can target specific images (`images` input, e.g. `java-21 go-1.22`, empty = everything).
 
-End-of-life runtimes (Node 12-17, Go 1.14-1.17, ...) are kept for compatibility and rebuilt on the latest available
-upstream tag, but they no longer receive upstream security fixes.
+End-of-life runtimes (Node 12-20, Go 1.14-1.24, Python 3.7-3.10, ...) are kept for compatibility and rebuilt on the
+latest available upstream tag, but they no longer receive upstream security fixes. Their images set
+`YOLK_EOL_NAG_WARNING=1` (as upstream Yolks does): the entrypoint prints a deprecation notice and waits
+`YOLK_EOL_NAG_DELAY` seconds (default 10) before starting the server.
 
 ## Available images
 

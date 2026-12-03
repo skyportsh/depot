@@ -34,6 +34,7 @@ RUN         apk upgrade --no-cache && apk add --no-cache cmake make ca-certifica
 USER        container
 ENV         USER=container HOME=/home/container
 WORKDIR     /home/container
+ENV         YOLK_EOL_NAG_WARNING=1
 
 COPY        ./../entrypoint.sh /entrypoint.sh
 CMD         [ "/bin/ash", "/entrypoint.sh" ]
