@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-04T20:17:26Z",
-  "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+  "generated_at": "2026-12-04T23:41:37Z",
+  "commit": "7f4bd5209fbb7359da903e0125494d4be9271d69",
   "source_url": "https://github.com/skyportsh/depot",
   "categories": [
     {
@@ -1442,9 +1442,19 @@
       "id": "installer-debian",
       "image": "ghcr.io/skyportsh/installers:debian",
       "platforms": [
-        "linux/amd64"
+        "linux/amd64",
+        "linux/arm64"
       ],
       "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/installers:debian-20261204",
+          "digest": "sha256:0b45024ff087cfb96c90600908dc38e94864f71e6e3ac51d0610a042af75cb82",
+          "built_at": "2026-12-04T23:41:25Z",
+          "commit": "7f4bd5209fbb7359da903e0125494d4be9271d69",
+          "changes": [
+            "feat(installers): support linux/arm64 for installers:debian"
+          ]
+        },
         {
           "tag": "ghcr.io/skyportsh/installers:debian-20261204",
           "digest": "sha256:22bbc3883080014a2fcc1d01e212e9015a18e6d064816149aeadfef78192f2e0",
