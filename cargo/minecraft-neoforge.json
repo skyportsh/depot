@@ -1,0 +1,56 @@
+{
+    "key": "minecraft-neoforge",
+    "version": 1,
+    "changelog": [
+        {
+            "version": 1,
+            "date": "2026-12-04",
+            "changes": [
+                "Added to the depot."
+            ]
+        }
+    ],
+    "category": "minecraft",
+    "icon": "hammer",
+    "name": "Minecraft: NeoForge",
+    "author": "skyport",
+    "description": "NeoForge mod-loader server for Minecraft 1.20.2 and newer. Drop mods into /mods after install.",
+    "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -Dterminal.jline=false -Dterminal.ansi=true @user_jvm_args.txt @unix_args.txt nogui",
+    "docker_images": {
+        "Java 25": "ghcr.io/skyportsh/images:java_25",
+        "Java 21": "ghcr.io/skyportsh/images:java_21",
+        "Java 17": "ghcr.io/skyportsh/images:java_17"
+    },
+    "features": [
+        "eula"
+    ],
+    "config_files": "{\"server.properties\":{\"parser\":\"properties\",\"find\":{\"server-ip\":\"0.0.0.0\",\"server-port\":\"{{server.build.default.port}}\",\"query.port\":\"{{server.build.default.port}}\"}}}",
+    "config_startup": "{\"done\":\")! For help, type\"}",
+    "config_logs": "{}",
+    "config_stop": "stop",
+    "install_container": "ghcr.io/skyportsh/installers:debian",
+    "install_entrypoint": "bash",
+    "install_script": "#!/bin/bash\nset -euo pipefail\n\napt update\napt install -y curl jq tar\n\ncd /mnt/server\n\nMAVEN=\"https://maven.neoforged.net\"\nMINECRAFT_VERSION=\"${MINECRAFT_VERSION:-latest}\"\nNEOFORGE_VERSION=\"${NEOFORGE_VERSION:-latest}\"\n\nif [ \"${NEOFORGE_VERSION}\" == \"latest\" ]; then\n    # NeoForge versions start with the Minecraft version they target:\n    # 1.21.1 -> 21.1.x, 1.21 -> 21.0.x, 26.3 -> 26.3.0.x, 26.1.2 -> 26.1.2.x.\n    PREFIX=\"\"\n\n    if [ \"${MINECRAFT_VERSION}\" != \"latest\" ]; then\n        IFS=. read -r MAJOR MINOR PATCH <<< \"${MINECRAFT_VERSION}\"\n\n        if [ \"${MAJOR}\" == \"1\" ]; then\n            PREFIX=\"${MINOR}.${PATCH:-0}.\"\n        else\n            PREFIX=\"${MAJOR}.${MINOR}.${PATCH:-0}.\"\n        fi\n    fi\n\n    VERSIONS=$(curl -fsSL \"${MAVEN}/api/maven/versions/releases/net/neoforged/neoforge\" \\\n        | jq -r --arg prefix \"${PREFIX}\" '.versions[] | select(startswith($prefix) and (startswith(\"0.\") | not))')\n\n    # Newest release, or the newest beta when that version has no release yet.\n    NEOFORGE_VERSION=$(echo \"${VERSIONS}\" | grep -E '^[0-9.]+$' | sort -V | tail -n 1 || true)\n\n    if [ -z \"${NEOFORGE_VERSION}\" ]; then\n        NEOFORGE_VERSION=$(echo \"${VERSIONS}\" | grep -E '^[0-9.]+-beta$' | sort -V | tail -n 1 || true)\n    fi\nfi\n\nif [ -z \"${NEOFORGE_VERSION}\" ]; then\n    echo \"No NeoForge release found for Minecraft ${MINECRAFT_VERSION}.\"\n    exit 1\nfi\n\n# The installer runs on a temporary JRE matching the newest Minecraft requirement.\ncase \"$(uname -m)\" in\n    x86_64) JAVA_ARCH=\"x64\" ;;\n    aarch64 | arm64) JAVA_ARCH=\"aarch64\" ;;\n    *) echo \"Unsupported architecture: $(uname -m)\"; exit 1 ;;\nesac\n\n# Adoptium's API publishes the JRE archive's SHA-256 separately from the\n# GitHub release asset that hosts it.\nJRE_ASSET=$(curl -fsSL \"https://api.adoptium.net/v3/assets/latest/25/hotspot?architecture=${JAVA_ARCH}&image_type=jre&os=linux&vendor=eclipse\")\nJRE_URL=$(echo \"${JRE_ASSET}\" | jq -r '.[0].binary.package.link // empty')\nJRE_SHA256=$(echo \"${JRE_ASSET}\" | jq -r '.[0].binary.package.checksum // empty')\n\nif [[ ! \"${JRE_URL}\" =~ ^https:// ]] || [[ ! \"${JRE_SHA256}\" =~ ^[0-9a-f]{64}$ ]]; then\n    echo \"Could not resolve a verifiable Java runtime download.\"\n    exit 1\nfi\n\ncurl -fsSL -o /tmp/jre.tar.gz \"${JRE_URL}\"\n\nif ! echo \"${JRE_SHA256}  /tmp/jre.tar.gz\" | sha256sum -c -; then\n    echo \"Checksum mismatch for the Java runtime; aborting.\"\n    exit 1\nfi\n\nmkdir -p /tmp/jre\ntar -xzf /tmp/jre.tar.gz -C /tmp/jre --strip-components=1\nrm -f /tmp/jre.tar.gz\n\necho \"Installing NeoForge ${NEOFORGE_VERSION}.\"\nINSTALLER_URL=\"${MAVEN}/releases/net/neoforged/neoforge/${NEOFORGE_VERSION}/neoforge-${NEOFORGE_VERSION}-installer.jar\"\ncurl -fsSL -o neoforge-installer.jar \"${INSTALLER_URL}\"\n\n# NeoForge only publishes hashes as Maven sidecars on the same host, so this\n# guards against corrupted or swapped downloads, not a compromised Maven.\nEXPECTED_SHA256=$(curl -fsSL \"${INSTALLER_URL}.sha256\" | tr -d '[:space:]')\n\nif [[ ! \"${EXPECTED_SHA256}\" =~ ^[0-9a-f]{64}$ ]] || ! echo \"${EXPECTED_SHA256}  neoforge-installer.jar\" | sha256sum -c -; then\n    echo \"Checksum verification failed for the NeoForge installer; aborting.\"\n    rm -f neoforge-installer.jar\n    exit 1\nfi\n\n/tmp/jre/bin/java -jar neoforge-installer.jar --install-server .\n\n# A fixed path keeps the startup command independent from the installed version.\ncp \"libraries/net/neoforged/neoforge/${NEOFORGE_VERSION}/unix_args.txt\" unix_args.txt\nrm -f neoforge-installer.jar neoforge-installer.jar.log run.sh run.bat\n\ntouch user_jvm_args.txt\nmkdir -p mods\necho \"eula=true\" > eula.txt",
+    "variables": [
+        {
+            "name": "Minecraft Version",
+            "description": "Minecraft version (e.g. 1.21.1 or 26.3). Ignored when a NeoForge version is set.",
+            "env_variable": "MINECRAFT_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^[\\w.+-]+$/|max:32",
+            "field_type": "text"
+        },
+        {
+            "name": "NeoForge Version",
+            "description": "Exact NeoForge version (e.g. 21.1.200), or \"latest\".",
+            "env_variable": "NEOFORGE_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^[\\w.+-]+$/|max:32",
+            "field_type": "text"
+        }
+    ]
+}

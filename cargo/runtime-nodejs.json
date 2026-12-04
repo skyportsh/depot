@@ -1,0 +1,44 @@
+{
+    "key": "runtime-nodejs",
+    "version": 1,
+    "changelog": [
+        {
+            "version": 1,
+            "date": "2026-12-04",
+            "changes": [
+                "Added to the depot."
+            ]
+        }
+    ],
+    "category": "runtime",
+    "icon": "terminal",
+    "name": "Node.js Generic",
+    "author": "skyport",
+    "description": "Generic Node.js runtime. Provide an entrypoint file and any deps your app needs.",
+    "startup": "/usr/local/bin/node /home/container/{{NODE_ENTRY}}",
+    "docker_images": {
+        "Node 24": "ghcr.io/skyportsh/images:nodejs_24",
+        "Node 22": "ghcr.io/skyportsh/images:nodejs_22",
+        "Node 20": "ghcr.io/skyportsh/images:nodejs_20"
+    },
+    "features": [],
+    "config_files": "{}",
+    "config_startup": "{\"done\":\"listening on\"}",
+    "config_logs": "{}",
+    "config_stop": "^C",
+    "install_container": "ghcr.io/skyportsh/installers:debian",
+    "install_entrypoint": "bash",
+    "install_script": "#!/bin/bash\nset -eo pipefail\n\ncd /mnt/server\ncat > index.js <<'JS'\nconst port = process.env.SERVER_PORT || 3000;\nconst http = require('http');\nhttp.createServer((req, res) => {\n    res.writeHead(200, { 'Content-Type': 'text/plain' });\n    res.end('Hello from Skyport Node.js generic\\n');\n}).listen(port, '0.0.0.0', () => console.log('listening on ' + port));\nJS",
+    "variables": [
+        {
+            "name": "Entrypoint",
+            "description": "JavaScript file to execute on start.",
+            "env_variable": "NODE_ENTRY",
+            "default_value": "index.js",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:128",
+            "field_type": "text"
+        }
+    ]
+}

@@ -1,0 +1,59 @@
+{
+    "key": "minecraft-vanilla",
+    "version": 1,
+    "changelog": [
+        {
+            "version": 1,
+            "date": "2026-12-04",
+            "changes": [
+                "Added to the depot."
+            ]
+        }
+    ],
+    "category": "minecraft",
+    "icon": "cube",
+    "name": "Minecraft: Vanilla",
+    "author": "skyport",
+    "description": "Official Mojang Minecraft Java server. Latest release by default; pick any version.",
+    "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}}",
+    "docker_images": {
+        "Java 25": "ghcr.io/skyportsh/images:java_25",
+        "Java 21": "ghcr.io/skyportsh/images:java_21",
+        "Java 17": "ghcr.io/skyportsh/images:java_17",
+        "Java 16": "ghcr.io/skyportsh/images:java_16",
+        "Java 11": "ghcr.io/skyportsh/images:java_11",
+        "Java 8": "ghcr.io/skyportsh/images:java_8"
+    },
+    "features": [
+        "eula"
+    ],
+    "config_files": "{\"server.properties\":{\"parser\":\"properties\",\"find\":{\"server-ip\":\"0.0.0.0\",\"server-port\":\"{{server.build.default.port}}\",\"query.port\":\"{{server.build.default.port}}\"}}}",
+    "config_startup": "{\"done\":\")! For help, type\"}",
+    "config_logs": "{}",
+    "config_stop": "stop",
+    "install_container": "ghcr.io/skyportsh/installers:debian",
+    "install_entrypoint": "bash",
+    "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl jq\n\ncd /mnt/server\n\nif [ -z \"${MINECRAFT_VERSION}\" ] || [ \"${MINECRAFT_VERSION}\" == \"latest\" ]; then\n    MINECRAFT_VERSION=$(curl -fsSL https://launchermeta.mojang.com/mc/game/version_manifest.json | jq -r '.latest.release')\nfi\n\nMANIFEST_URL=$(curl -fsSL https://launchermeta.mojang.com/mc/game/version_manifest.json | jq -r --arg V \"${MINECRAFT_VERSION}\" '.versions[] | select(.id==$V) | .url')\n\nif [ -z \"${MANIFEST_URL}\" ] || [ \"${MANIFEST_URL}\" == \"null\" ]; then\n    echo \"Could not resolve Minecraft version ${MINECRAFT_VERSION}.\"\n    exit 1\nfi\n\nVERSION_JSON=$(curl -fsSL \"${MANIFEST_URL}\")\nDOWNLOAD_URL=$(echo \"${VERSION_JSON}\" | jq -r '.downloads.server.url // empty')\nEXPECTED_SHA1=$(echo \"${VERSION_JSON}\" | jq -r '.downloads.server.sha1 // empty')\n\nif [[ ! \"${DOWNLOAD_URL}\" =~ ^https:// ]] || [[ ! \"${EXPECTED_SHA1}\" =~ ^[0-9a-f]{40}$ ]]; then\n    echo \"Minecraft ${MINECRAFT_VERSION} has no verifiable server download.\"\n    exit 1\nfi\n\ncurl -fsSL -o \"${SERVER_JARFILE}\" \"${DOWNLOAD_URL}\"\n\n# Mojang publishes the server jar's SHA-1 in the version manifest\n# (launchermeta), separately from the jar host (piston-data).\nif ! echo \"${EXPECTED_SHA1}  ${SERVER_JARFILE}\" | sha1sum -c -; then\n    echo \"Checksum mismatch for the Minecraft server jar; aborting.\"\n    rm -f \"${SERVER_JARFILE}\"\n    exit 1\nfi\n\necho \"eula=true\" > eula.txt",
+    "variables": [
+        {
+            "name": "Server Jar File",
+            "description": "Filename the server jar is saved to.",
+            "env_variable": "SERVER_JARFILE",
+            "default_value": "server.jar",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Minecraft Version",
+            "description": "Vanilla version to install. Use \"latest\" for the newest release.",
+            "env_variable": "MINECRAFT_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:32",
+            "field_type": "text"
+        }
+    ]
+}

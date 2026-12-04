@@ -1,0 +1,69 @@
+{
+    "key": "minecraft-forge",
+    "version": 1,
+    "changelog": [
+        {
+            "version": 1,
+            "date": "2026-12-04",
+            "changes": [
+                "Added to the depot."
+            ]
+        }
+    ],
+    "category": "minecraft",
+    "icon": "hammer",
+    "name": "Minecraft: Forge",
+    "author": "skyport",
+    "description": "Forge mod-loader server. Recommended build of the latest Minecraft by default; drop mods into /mods after install.",
+    "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -Dterminal.jline=false -Dterminal.ansi=true $( [[ -f unix_args.txt ]] && printf %s \"@user_jvm_args.txt @unix_args.txt\" || printf %s \"-jar {{SERVER_JARFILE}}\" ) nogui",
+    "docker_images": {
+        "Java 25": "ghcr.io/skyportsh/images:java_25",
+        "Java 21": "ghcr.io/skyportsh/images:java_21",
+        "Java 17": "ghcr.io/skyportsh/images:java_17",
+        "Java 16": "ghcr.io/skyportsh/images:java_16",
+        "Java 11": "ghcr.io/skyportsh/images:java_11",
+        "Java 8": "ghcr.io/skyportsh/images:java_8"
+    },
+    "features": [
+        "eula"
+    ],
+    "config_files": "{\"server.properties\":{\"parser\":\"properties\",\"find\":{\"server-ip\":\"0.0.0.0\",\"server-port\":\"{{server.build.default.port}}\",\"query.port\":\"{{server.build.default.port}}\"}}}",
+    "config_startup": "{\"done\":\")! For help, type\"}",
+    "config_logs": "{}",
+    "config_stop": "stop",
+    "install_container": "ghcr.io/skyportsh/installers:debian",
+    "install_entrypoint": "bash",
+    "install_script": "#!/bin/bash\nset -euo pipefail\n\napt update\napt install -y curl jq tar\n\ncd /mnt/server\n\nMINECRAFT_VERSION=\"${MINECRAFT_VERSION:-latest}\"\nFORGE_VERSION=\"${FORGE_VERSION:-recommended}\"\nSERVER_JARFILE=\"${SERVER_JARFILE:-server.jar}\"\n\nPROMOTIONS=$(curl -fsSL https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json)\n\nif [ \"${MINECRAFT_VERSION}\" == \"latest\" ]; then\n    # The newest Minecraft version Forge has promoted a build for.\n    MINECRAFT_VERSION=$(echo \"${PROMOTIONS}\" | jq -r '.promos | keys[] | sub(\"-(latest|recommended)$\"; \"\")' | sort -V | tail -n 1)\nfi\n\nif [ \"${FORGE_VERSION}\" == \"recommended\" ] || [ \"${FORGE_VERSION}\" == \"latest\" ]; then\n    PROMOTED=$(echo \"${PROMOTIONS}\" | jq -r --arg V \"${MINECRAFT_VERSION}\" --arg K \"${FORGE_VERSION}\" \\\n        '.promos[$V + \"-\" + $K] // .promos[$V + \"-latest\"] // empty')\n\n    if [ -z \"${PROMOTED}\" ]; then\n        echo \"Forge has no promoted build for Minecraft ${MINECRAFT_VERSION}.\"\n        exit 1\n    fi\n\n    FORGE_VERSION=\"${PROMOTED}\"\nfi\n\n# Pick the Java the installer needs: 8 before 1.17, 21 for the rest of 1.x, 25 from 26.1.\nIFS=. read -r MAJOR MINOR _ <<< \"${MINECRAFT_VERSION}\"\nif [ \"${MAJOR}\" == \"1\" ] && [ \"${MINOR}\" -lt 17 ]; then\n    INSTALLER_JAVA=8\nelif [ \"${MAJOR}\" == \"1\" ]; then\n    INSTALLER_JAVA=21\nelse\n    INSTALLER_JAVA=25\nfi\n\n# The installer runs on a temporary JRE. Adoptium's API publishes the archive's\n# SHA-256 separately from the GitHub release asset that hosts it.\ncase \"$(uname -m)\" in\n    x86_64) JAVA_ARCH=\"x64\" ;;\n    aarch64 | arm64) JAVA_ARCH=\"aarch64\" ;;\n    *) echo \"Unsupported architecture: $(uname -m)\"; exit 1 ;;\nesac\n\nJRE_ASSET=$(curl -fsSL \"https://api.adoptium.net/v3/assets/latest/${INSTALLER_JAVA}/hotspot?architecture=${JAVA_ARCH}&image_type=jre&os=linux&vendor=eclipse\")\nJRE_URL=$(echo \"${JRE_ASSET}\" | jq -r '.[0].binary.package.link // empty')\nJRE_SHA256=$(echo \"${JRE_ASSET}\" | jq -r '.[0].binary.package.checksum // empty')\n\nif [[ ! \"${JRE_URL}\" =~ ^https:// ]] || [[ ! \"${JRE_SHA256}\" =~ ^[0-9a-f]{64}$ ]]; then\n    echo \"Could not resolve a verifiable Java runtime download.\"\n    exit 1\nfi\n\ncurl -fsSL -o /tmp/jre.tar.gz \"${JRE_URL}\"\n\nif ! echo \"${JRE_SHA256}  /tmp/jre.tar.gz\" | sha256sum -c -; then\n    echo \"Checksum mismatch for the Java runtime; aborting.\"\n    exit 1\nfi\n\nmkdir -p /tmp/jre\ntar -xzf /tmp/jre.tar.gz -C /tmp/jre --strip-components=1\nrm -f /tmp/jre.tar.gz\n\nFULL_VERSION=\"${MINECRAFT_VERSION}-${FORGE_VERSION}\"\necho \"Installing Forge ${FULL_VERSION}.\"\nINSTALLER_URL=\"https://maven.minecraftforge.net/net/minecraftforge/forge/${FULL_VERSION}/forge-${FULL_VERSION}-installer.jar\"\ncurl -fsSL -o forge-installer.jar \"${INSTALLER_URL}\"\n\n# Forge publishes no hash outside its Maven, so verify against the Maven\n# .sha1 sidecar; this catches corrupted or swapped downloads but not a\n# compromise of maven.minecraftforge.net itself.\nEXPECTED_SHA1=$(curl -fsSL \"${INSTALLER_URL}.sha1\" | tr -d '[:space:]')\n\nif [[ ! \"${EXPECTED_SHA1}\" =~ ^[0-9a-f]{40}$ ]] || ! echo \"${EXPECTED_SHA1}  forge-installer.jar\" | sha1sum -c -; then\n    echo \"Checksum verification failed for the Forge installer; aborting.\"\n    rm -f forge-installer.jar\n    exit 1\nfi\n\n/tmp/jre/bin/java -jar forge-installer.jar --installServer\nrm -f forge-installer.jar forge-installer.jar.log run.sh run.bat\n\nARGS_FILE=\"libraries/net/minecraftforge/forge/${FULL_VERSION}/unix_args.txt\"\nif [ -f \"${ARGS_FILE}\" ]; then\n    # 1.17 and newer: a fixed path keeps the startup command independent from the installed version.\n    cp \"${ARGS_FILE}\" unix_args.txt\n    touch user_jvm_args.txt\nelse\n    # Older Forge installs a runnable jar instead of an argument file.\n    rm -f unix_args.txt\n    LEGACY_JAR=$(ls forge-\"${FULL_VERSION}\"*.jar 2>/dev/null | grep -v installer | head -n 1 || true)\n    if [ -z \"${LEGACY_JAR}\" ]; then\n        echo \"The Forge installer produced neither unix_args.txt nor a server jar.\"\n        exit 1\n    fi\n    mv \"${LEGACY_JAR}\" \"${SERVER_JARFILE}\"\nfi\n\nmkdir -p mods\necho \"eula=true\" > eula.txt\n",
+    "variables": [
+        {
+            "name": "Minecraft Version",
+            "description": "Minecraft version (e.g. 1.20.1). Use \"latest\" for the newest version Forge supports.",
+            "env_variable": "MINECRAFT_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:32",
+            "field_type": "text"
+        },
+        {
+            "name": "Forge Version",
+            "description": "Forge build (e.g. 47.4.0), or \"recommended\" / \"latest\" for the promoted build.",
+            "env_variable": "FORGE_VERSION",
+            "default_value": "recommended",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:32",
+            "field_type": "text"
+        },
+        {
+            "name": "Server Jar File",
+            "description": "Jar name used by Forge versions before 1.17, which install a runnable jar.",
+            "env_variable": "SERVER_JARFILE",
+            "default_value": "server.jar",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+            "field_type": "text"
+        }
+    ]
+}

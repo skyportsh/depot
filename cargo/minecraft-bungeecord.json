@@ -1,0 +1,56 @@
+{
+    "key": "minecraft-bungeecord",
+    "version": 1,
+    "changelog": [
+        {
+            "version": 1,
+            "date": "2026-12-04",
+            "changes": [
+                "Added to the depot."
+            ]
+        }
+    ],
+    "category": "minecraft",
+    "icon": "network",
+    "name": "Minecraft: BungeeCord",
+    "author": "skyport",
+    "description": "Classic SpigotMC proxy linking several Minecraft servers. Configure backends in config.yml.",
+    "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}}",
+    "docker_images": {
+        "Java 25": "ghcr.io/skyportsh/images:java_25",
+        "Java 21": "ghcr.io/skyportsh/images:java_21",
+        "Java 17": "ghcr.io/skyportsh/images:java_17",
+        "Java 11": "ghcr.io/skyportsh/images:java_11",
+        "Java 8": "ghcr.io/skyportsh/images:java_8"
+    },
+    "features": [],
+    "config_files": "{\"config.yml\":{\"parser\":\"file\",\"find\":{\"host:\":\"host: 0.0.0.0:{{server.build.default.port}}\",\"query_port:\":\"query_port: {{server.build.default.port}}\"}}}",
+    "config_startup": "{\"done\":\"Listening on \"}",
+    "config_logs": "{}",
+    "config_stop": "end",
+    "install_container": "ghcr.io/skyportsh/installers:debian",
+    "install_entrypoint": "bash",
+    "install_script": "#!/bin/bash\nset -euo pipefail\n\napt update\napt install -y curl\n\ncd /mnt/server\n\nBUNGEE_BUILD=\"${BUNGEE_BUILD:-latest}\"\n\nif [ \"${BUNGEE_BUILD}\" == \"latest\" ]; then\n    BUNGEE_BUILD=\"lastStableBuild\"\nfi\n\necho \"Installing BungeeCord (${BUNGEE_BUILD}).\"\n# BungeeCord is only distributed as a Jenkins artifact and its CI API is not\n# reachable for automated fingerprint lookups, so there is no upstream hash to\n# verify; the jar is fetched over HTTPS with --fail only.\ncurl -fsSL -o \"${SERVER_JARFILE}\" \"https://ci.md-5.net/job/BungeeCord/${BUNGEE_BUILD}/artifact/bootstrap/target/BungeeCord.jar\"\n\n# Seed the listener so the panel can bind it to the allocated port on boot.\n# BungeeCord fills in every other setting on its first start.\nif [ ! -f config.yml ]; then\n    cat > config.yml <<'YAML'\nlisteners:\n- host: 0.0.0.0:25577\n  query_port: 25577\nYAML\nfi",
+    "variables": [
+        {
+            "name": "Server Jar File",
+            "description": "Filename the BungeeCord jar is saved to.",
+            "env_variable": "SERVER_JARFILE",
+            "default_value": "bungeecord.jar",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+            "field_type": "text"
+        },
+        {
+            "name": "BungeeCord Build",
+            "description": "Jenkins build number, or \"latest\" for the last stable build.",
+            "env_variable": "BUNGEE_BUILD",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^(latest|\\d+)$/",
+            "field_type": "text"
+        }
+    ]
+}

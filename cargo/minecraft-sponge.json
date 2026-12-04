@@ -1,0 +1,59 @@
+{
+    "key": "minecraft-sponge",
+    "version": 1,
+    "changelog": [
+        {
+            "version": 1,
+            "date": "2026-12-04",
+            "changes": [
+                "Added to the depot."
+            ]
+        }
+    ],
+    "category": "minecraft",
+    "icon": "droplet",
+    "name": "Minecraft: Sponge",
+    "author": "skyport",
+    "description": "SpongeVanilla: the Sponge plugin API on a vanilla server. Latest recommended build by default.",
+    "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}}",
+    "docker_images": {
+        "Java 25": "ghcr.io/skyportsh/images:java_25",
+        "Java 21": "ghcr.io/skyportsh/images:java_21",
+        "Java 17": "ghcr.io/skyportsh/images:java_17",
+        "Java 16": "ghcr.io/skyportsh/images:java_16",
+        "Java 11": "ghcr.io/skyportsh/images:java_11",
+        "Java 8": "ghcr.io/skyportsh/images:java_8"
+    },
+    "features": [
+        "eula"
+    ],
+    "config_files": "{\"server.properties\":{\"parser\":\"properties\",\"find\":{\"server-ip\":\"0.0.0.0\",\"server-port\":\"{{server.build.default.port}}\",\"query.port\":\"{{server.build.default.port}}\"}}}",
+    "config_startup": "{\"done\":\")! For help, type\"}",
+    "config_logs": "{}",
+    "config_stop": "stop",
+    "install_container": "ghcr.io/skyportsh/installers:debian",
+    "install_entrypoint": "bash",
+    "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl jq\n\ncd /mnt/server\n\nAPI=\"https://dl-api.spongepowered.org/v2/groups/org.spongepowered/artifacts/spongevanilla/versions\"\n\nif [ -z \"${SPONGE_VERSION}\" ] || [ \"${SPONGE_VERSION}\" == \"latest\" ]; then\n    SPONGE_VERSION=$(curl -fsSL \"${API}?recommended=true&limit=1\" | jq -r '.artifacts | keys_unsorted[0] // empty')\nfi\n\nif [[ ! \"${SPONGE_VERSION}\" =~ ^[A-Za-z0-9._-]+$ ]]; then\n    echo \"Could not resolve SpongeVanilla version ${SPONGE_VERSION}.\"\n    exit 1\nfi\n\n# Modern builds publish the runnable jar as \"universal\"; older ones as the unclassified jar.\nASSET=$(curl -fsSL \"${API}/${SPONGE_VERSION}\" | jq -c '[.assets[] | select(.extension == \"jar\" and (.classifier == \"universal\" or .classifier == \"\"))] | sort_by(.classifier != \"universal\") | .[0] // empty')\nDOWNLOAD_URL=$(echo \"${ASSET}\" | jq -r '.downloadUrl // empty')\nEXPECTED_SHA1=$(echo \"${ASSET}\" | jq -r '.sha1 // empty')\n\nif [[ ! \"${DOWNLOAD_URL}\" =~ ^https:// ]] || [[ ! \"${EXPECTED_SHA1}\" =~ ^[0-9a-f]{40}$ ]]; then\n    echo \"SpongeVanilla ${SPONGE_VERSION} has no verifiable server download.\"\n    exit 1\nfi\n\ncurl -fsSL -o \"${SERVER_JARFILE}\" \"${DOWNLOAD_URL}\"\n\n# Sponge's download API publishes the jar's SHA-1 alongside its Maven URL.\nif ! echo \"${EXPECTED_SHA1}  ${SERVER_JARFILE}\" | sha1sum -c -; then\n    echo \"Checksum mismatch for the SpongeVanilla jar; aborting.\"\n    rm -f \"${SERVER_JARFILE}\"\n    exit 1\nfi\n\necho \"eula=true\" > eula.txt\n",
+    "variables": [
+        {
+            "name": "Server Jar File",
+            "description": "Filename the server jar is saved to.",
+            "env_variable": "SERVER_JARFILE",
+            "default_value": "server.jar",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Sponge Version",
+            "description": "SpongeVanilla version (e.g. 1.21.10-17.0.0). Use \"latest\" for the newest recommended build.",
+            "env_variable": "SPONGE_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^([a-zA-Z0-9.\\-_]+)$/",
+            "field_type": "text"
+        }
+    ]
+}
