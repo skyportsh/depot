@@ -1,0 +1,3344 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-04T20:17:26Z",
+  "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+  "source_url": "https://github.com/skyportsh/depot",
+  "categories": [
+    {
+      "key": "minecraft",
+      "label": "Minecraft",
+      "description": "Vanilla, modded and proxy Java Minecraft servers."
+    },
+    {
+      "key": "game",
+      "label": "Games",
+      "description": "Dedicated game servers running on the depot images."
+    },
+    {
+      "key": "runtime",
+      "label": "Runtimes",
+      "description": "Generic language runtimes for custom workloads."
+    },
+    {
+      "key": "voice",
+      "label": "Voice",
+      "description": "Voice chat servers."
+    }
+  ],
+  "items": [
+    {
+      "key": "minecraft-bungeecord",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "minecraft",
+      "icon": "network",
+      "name": "Minecraft: BungeeCord",
+      "author": "skyport",
+      "description": "Classic SpigotMC proxy linking several Minecraft servers. Configure backends in config.yml.",
+      "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}}",
+      "docker_images": {
+        "Java 25": "ghcr.io/skyportsh/images:java_25",
+        "Java 21": "ghcr.io/skyportsh/images:java_21",
+        "Java 17": "ghcr.io/skyportsh/images:java_17",
+        "Java 11": "ghcr.io/skyportsh/images:java_11",
+        "Java 8": "ghcr.io/skyportsh/images:java_8"
+      },
+      "features": [],
+      "config_files": "{\"config.yml\":{\"parser\":\"file\",\"find\":{\"host:\":\"host: 0.0.0.0:{{server.build.default.port}}\",\"query_port:\":\"query_port: {{server.build.default.port}}\"}}}",
+      "config_startup": "{\"done\":\"Listening on \"}",
+      "config_logs": "{}",
+      "config_stop": "end",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -euo pipefail\n\napt update\napt install -y curl\n\ncd /mnt/server\n\nBUNGEE_BUILD=\"${BUNGEE_BUILD:-latest}\"\n\nif [ \"${BUNGEE_BUILD}\" == \"latest\" ]; then\n    BUNGEE_BUILD=\"lastStableBuild\"\nfi\n\necho \"Installing BungeeCord (${BUNGEE_BUILD}).\"\n# BungeeCord is only distributed as a Jenkins artifact and its CI API is not\n# reachable for automated fingerprint lookups, so there is no upstream hash to\n# verify; the jar is fetched over HTTPS with --fail only.\ncurl -fsSL -o \"${SERVER_JARFILE}\" \"https://ci.md-5.net/job/BungeeCord/${BUNGEE_BUILD}/artifact/bootstrap/target/BungeeCord.jar\"\n\n# Seed the listener so the panel can bind it to the allocated port on boot.\n# BungeeCord fills in every other setting on its first start.\nif [ ! -f config.yml ]; then\n    cat > config.yml <<'YAML'\nlisteners:\n- host: 0.0.0.0:25577\n  query_port: 25577\nYAML\nfi",
+      "variables": [
+        {
+          "name": "Server Jar File",
+          "description": "Filename the BungeeCord jar is saved to.",
+          "env_variable": "SERVER_JARFILE",
+          "default_value": "bungeecord.jar",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+          "field_type": "text"
+        },
+        {
+          "name": "BungeeCord Build",
+          "description": "Jenkins build number, or \"latest\" for the last stable build.",
+          "env_variable": "BUNGEE_BUILD",
+          "default_value": "latest",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^(latest|\\d+)$/",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "minecraft-fabric",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "minecraft",
+      "icon": "puzzle",
+      "name": "Minecraft: Fabric",
+      "author": "skyport",
+      "description": "Lightweight Fabric mod-loader server. Drop mods into /mods after install.",
+      "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}} nogui",
+      "docker_images": {
+        "Java 25": "ghcr.io/skyportsh/images:java_25",
+        "Java 21": "ghcr.io/skyportsh/images:java_21",
+        "Java 17": "ghcr.io/skyportsh/images:java_17",
+        "Java 16": "ghcr.io/skyportsh/images:java_16",
+        "Java 11": "ghcr.io/skyportsh/images:java_11",
+        "Java 8": "ghcr.io/skyportsh/images:java_8"
+      },
+      "features": [
+        "eula"
+      ],
+      "config_files": "{\"server.properties\":{\"parser\":\"properties\",\"find\":{\"server-ip\":\"0.0.0.0\",\"server-port\":\"{{server.build.default.port}}\",\"query.port\":\"{{server.build.default.port}}\"}}}",
+      "config_startup": "{\"done\":\")! For help, type\"}",
+      "config_logs": "{}",
+      "config_stop": "stop",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -euo pipefail\n\napt update\napt install -y curl jq\n\ncd /mnt/server\n\nAPI=\"https://meta.fabricmc.net/v2/versions\"\nMINECRAFT_VERSION=\"${MINECRAFT_VERSION:-latest}\"\nLOADER_VERSION=\"${LOADER_VERSION:-latest}\"\n\n# Newest stable entry of a Fabric meta listing.\nlatest_stable() {\n    curl -fsSL \"${API}/$1\" | jq -r 'map(select(.stable))[0].version'\n}\n\nif [ \"${MINECRAFT_VERSION}\" == \"latest\" ]; then\n    MINECRAFT_VERSION=$(latest_stable game)\nfi\n\nif [ \"${LOADER_VERSION}\" == \"latest\" ]; then\n    LOADER_VERSION=$(latest_stable loader)\nfi\n\nINSTALLER_VERSION=$(latest_stable installer)\n\necho \"Installing Fabric ${LOADER_VERSION} for Minecraft ${MINECRAFT_VERSION}.\"\n# The Fabric server launcher is generated on demand by meta.fabricmc.net and\n# has no published checksum, so it can only be fetched over HTTPS with --fail.\n# The launcher verifies the Mojang server jar it downloads on first start.\ncurl -fsSL -o \"${SERVER_JARFILE}\" \"${API}/loader/${MINECRAFT_VERSION}/${LOADER_VERSION}/${INSTALLER_VERSION}/server/jar\"\n\nmkdir -p mods\necho \"eula=true\" > eula.txt",
+      "variables": [
+        {
+          "name": "Server Jar File",
+          "description": "Filename the Fabric jar is saved to.",
+          "env_variable": "SERVER_JARFILE",
+          "default_value": "server.jar",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+          "field_type": "text"
+        },
+        {
+          "name": "Minecraft Version",
+          "description": "Minecraft version. Use \"latest\" for the newest release.",
+          "env_variable": "MINECRAFT_VERSION",
+          "default_value": "latest",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^[\\w.+-]+$/|max:32",
+          "field_type": "text"
+        },
+        {
+          "name": "Loader Version",
+          "description": "Fabric loader version, or \"latest\".",
+          "env_variable": "LOADER_VERSION",
+          "default_value": "latest",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^[\\w.+-]+$/|max:32",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "minecraft-forge",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "minecraft",
+      "icon": "hammer",
+      "name": "Minecraft: Forge",
+      "author": "skyport",
+      "description": "Forge mod-loader server. Recommended build of the latest Minecraft by default; drop mods into /mods after install.",
+      "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -Dterminal.jline=false -Dterminal.ansi=true $( [[ -f unix_args.txt ]] && printf %s \"@user_jvm_args.txt @unix_args.txt\" || printf %s \"-jar {{SERVER_JARFILE}}\" ) nogui",
+      "docker_images": {
+        "Java 25": "ghcr.io/skyportsh/images:java_25",
+        "Java 21": "ghcr.io/skyportsh/images:java_21",
+        "Java 17": "ghcr.io/skyportsh/images:java_17",
+        "Java 16": "ghcr.io/skyportsh/images:java_16",
+        "Java 11": "ghcr.io/skyportsh/images:java_11",
+        "Java 8": "ghcr.io/skyportsh/images:java_8"
+      },
+      "features": [
+        "eula"
+      ],
+      "config_files": "{\"server.properties\":{\"parser\":\"properties\",\"find\":{\"server-ip\":\"0.0.0.0\",\"server-port\":\"{{server.build.default.port}}\",\"query.port\":\"{{server.build.default.port}}\"}}}",
+      "config_startup": "{\"done\":\")! For help, type\"}",
+      "config_logs": "{}",
+      "config_stop": "stop",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -euo pipefail\n\napt update\napt install -y curl jq tar\n\ncd /mnt/server\n\nMINECRAFT_VERSION=\"${MINECRAFT_VERSION:-latest}\"\nFORGE_VERSION=\"${FORGE_VERSION:-recommended}\"\nSERVER_JARFILE=\"${SERVER_JARFILE:-server.jar}\"\n\nPROMOTIONS=$(curl -fsSL https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json)\n\nif [ \"${MINECRAFT_VERSION}\" == \"latest\" ]; then\n    # The newest Minecraft version Forge has promoted a build for.\n    MINECRAFT_VERSION=$(echo \"${PROMOTIONS}\" | jq -r '.promos | keys[] | sub(\"-(latest|recommended)$\"; \"\")' | sort -V | tail -n 1)\nfi\n\nif [ \"${FORGE_VERSION}\" == \"recommended\" ] || [ \"${FORGE_VERSION}\" == \"latest\" ]; then\n    PROMOTED=$(echo \"${PROMOTIONS}\" | jq -r --arg V \"${MINECRAFT_VERSION}\" --arg K \"${FORGE_VERSION}\" \\\n        '.promos[$V + \"-\" + $K] // .promos[$V + \"-latest\"] // empty')\n\n    if [ -z \"${PROMOTED}\" ]; then\n        echo \"Forge has no promoted build for Minecraft ${MINECRAFT_VERSION}.\"\n        exit 1\n    fi\n\n    FORGE_VERSION=\"${PROMOTED}\"\nfi\n\n# Pick the Java the installer needs: 8 before 1.17, 21 for the rest of 1.x, 25 from 26.1.\nIFS=. read -r MAJOR MINOR _ <<< \"${MINECRAFT_VERSION}\"\nif [ \"${MAJOR}\" == \"1\" ] && [ \"${MINOR}\" -lt 17 ]; then\n    INSTALLER_JAVA=8\nelif [ \"${MAJOR}\" == \"1\" ]; then\n    INSTALLER_JAVA=21\nelse\n    INSTALLER_JAVA=25\nfi\n\n# The installer runs on a temporary JRE. Adoptium's API publishes the archive's\n# SHA-256 separately from the GitHub release asset that hosts it.\ncase \"$(uname -m)\" in\n    x86_64) JAVA_ARCH=\"x64\" ;;\n    aarch64 | arm64) JAVA_ARCH=\"aarch64\" ;;\n    *) echo \"Unsupported architecture: $(uname -m)\"; exit 1 ;;\nesac\n\nJRE_ASSET=$(curl -fsSL \"https://api.adoptium.net/v3/assets/latest/${INSTALLER_JAVA}/hotspot?architecture=${JAVA_ARCH}&image_type=jre&os=linux&vendor=eclipse\")\nJRE_URL=$(echo \"${JRE_ASSET}\" | jq -r '.[0].binary.package.link // empty')\nJRE_SHA256=$(echo \"${JRE_ASSET}\" | jq -r '.[0].binary.package.checksum // empty')\n\nif [[ ! \"${JRE_URL}\" =~ ^https:// ]] || [[ ! \"${JRE_SHA256}\" =~ ^[0-9a-f]{64}$ ]]; then\n    echo \"Could not resolve a verifiable Java runtime download.\"\n    exit 1\nfi\n\ncurl -fsSL -o /tmp/jre.tar.gz \"${JRE_URL}\"\n\nif ! echo \"${JRE_SHA256}  /tmp/jre.tar.gz\" | sha256sum -c -; then\n    echo \"Checksum mismatch for the Java runtime; aborting.\"\n    exit 1\nfi\n\nmkdir -p /tmp/jre\ntar -xzf /tmp/jre.tar.gz -C /tmp/jre --strip-components=1\nrm -f /tmp/jre.tar.gz\n\nFULL_VERSION=\"${MINECRAFT_VERSION}-${FORGE_VERSION}\"\necho \"Installing Forge ${FULL_VERSION}.\"\nINSTALLER_URL=\"https://maven.minecraftforge.net/net/minecraftforge/forge/${FULL_VERSION}/forge-${FULL_VERSION}-installer.jar\"\ncurl -fsSL -o forge-installer.jar \"${INSTALLER_URL}\"\n\n# Forge publishes no hash outside its Maven, so verify against the Maven\n# .sha1 sidecar; this catches corrupted or swapped downloads but not a\n# compromise of maven.minecraftforge.net itself.\nEXPECTED_SHA1=$(curl -fsSL \"${INSTALLER_URL}.sha1\" | tr -d '[:space:]')\n\nif [[ ! \"${EXPECTED_SHA1}\" =~ ^[0-9a-f]{40}$ ]] || ! echo \"${EXPECTED_SHA1}  forge-installer.jar\" | sha1sum -c -; then\n    echo \"Checksum verification failed for the Forge installer; aborting.\"\n    rm -f forge-installer.jar\n    exit 1\nfi\n\n/tmp/jre/bin/java -jar forge-installer.jar --installServer\nrm -f forge-installer.jar forge-installer.jar.log run.sh run.bat\n\nARGS_FILE=\"libraries/net/minecraftforge/forge/${FULL_VERSION}/unix_args.txt\"\nif [ -f \"${ARGS_FILE}\" ]; then\n    # 1.17 and newer: a fixed path keeps the startup command independent from the installed version.\n    cp \"${ARGS_FILE}\" unix_args.txt\n    touch user_jvm_args.txt\nelse\n    # Older Forge installs a runnable jar instead of an argument file.\n    rm -f unix_args.txt\n    LEGACY_JAR=$(ls forge-\"${FULL_VERSION}\"*.jar 2>/dev/null | grep -v installer | head -n 1 || true)\n    if [ -z \"${LEGACY_JAR}\" ]; then\n        echo \"The Forge installer produced neither unix_args.txt nor a server jar.\"\n        exit 1\n    fi\n    mv \"${LEGACY_JAR}\" \"${SERVER_JARFILE}\"\nfi\n\nmkdir -p mods\necho \"eula=true\" > eula.txt\n",
+      "variables": [
+        {
+          "name": "Minecraft Version",
+          "description": "Minecraft version (e.g. 1.20.1). Use \"latest\" for the newest version Forge supports.",
+          "env_variable": "MINECRAFT_VERSION",
+          "default_value": "latest",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|string|max:32",
+          "field_type": "text"
+        },
+        {
+          "name": "Forge Version",
+          "description": "Forge build (e.g. 47.4.0), or \"recommended\" / \"latest\" for the promoted build.",
+          "env_variable": "FORGE_VERSION",
+          "default_value": "recommended",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|string|max:32",
+          "field_type": "text"
+        },
+        {
+          "name": "Server Jar File",
+          "description": "Jar name used by Forge versions before 1.17, which install a runnable jar.",
+          "env_variable": "SERVER_JARFILE",
+          "default_value": "server.jar",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "minecraft-neoforge",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "minecraft",
+      "icon": "hammer",
+      "name": "Minecraft: NeoForge",
+      "author": "skyport",
+      "description": "NeoForge mod-loader server for Minecraft 1.20.2 and newer. Drop mods into /mods after install.",
+      "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -Dterminal.jline=false -Dterminal.ansi=true @user_jvm_args.txt @unix_args.txt nogui",
+      "docker_images": {
+        "Java 25": "ghcr.io/skyportsh/images:java_25",
+        "Java 21": "ghcr.io/skyportsh/images:java_21",
+        "Java 17": "ghcr.io/skyportsh/images:java_17"
+      },
+      "features": [
+        "eula"
+      ],
+      "config_files": "{\"server.properties\":{\"parser\":\"properties\",\"find\":{\"server-ip\":\"0.0.0.0\",\"server-port\":\"{{server.build.default.port}}\",\"query.port\":\"{{server.build.default.port}}\"}}}",
+      "config_startup": "{\"done\":\")! For help, type\"}",
+      "config_logs": "{}",
+      "config_stop": "stop",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -euo pipefail\n\napt update\napt install -y curl jq tar\n\ncd /mnt/server\n\nMAVEN=\"https://maven.neoforged.net\"\nMINECRAFT_VERSION=\"${MINECRAFT_VERSION:-latest}\"\nNEOFORGE_VERSION=\"${NEOFORGE_VERSION:-latest}\"\n\nif [ \"${NEOFORGE_VERSION}\" == \"latest\" ]; then\n    # NeoForge versions start with the Minecraft version they target:\n    # 1.21.1 -> 21.1.x, 1.21 -> 21.0.x, 26.3 -> 26.3.0.x, 26.1.2 -> 26.1.2.x.\n    PREFIX=\"\"\n\n    if [ \"${MINECRAFT_VERSION}\" != \"latest\" ]; then\n        IFS=. read -r MAJOR MINOR PATCH <<< \"${MINECRAFT_VERSION}\"\n\n        if [ \"${MAJOR}\" == \"1\" ]; then\n            PREFIX=\"${MINOR}.${PATCH:-0}.\"\n        else\n            PREFIX=\"${MAJOR}.${MINOR}.${PATCH:-0}.\"\n        fi\n    fi\n\n    VERSIONS=$(curl -fsSL \"${MAVEN}/api/maven/versions/releases/net/neoforged/neoforge\" \\\n        | jq -r --arg prefix \"${PREFIX}\" '.versions[] | select(startswith($prefix) and (startswith(\"0.\") | not))')\n\n    # Newest release, or the newest beta when that version has no release yet.\n    NEOFORGE_VERSION=$(echo \"${VERSIONS}\" | grep -E '^[0-9.]+$' | sort -V | tail -n 1 || true)\n\n    if [ -z \"${NEOFORGE_VERSION}\" ]; then\n        NEOFORGE_VERSION=$(echo \"${VERSIONS}\" | grep -E '^[0-9.]+-beta$' | sort -V | tail -n 1 || true)\n    fi\nfi\n\nif [ -z \"${NEOFORGE_VERSION}\" ]; then\n    echo \"No NeoForge release found for Minecraft ${MINECRAFT_VERSION}.\"\n    exit 1\nfi\n\n# The installer runs on a temporary JRE matching the newest Minecraft requirement.\ncase \"$(uname -m)\" in\n    x86_64) JAVA_ARCH=\"x64\" ;;\n    aarch64 | arm64) JAVA_ARCH=\"aarch64\" ;;\n    *) echo \"Unsupported architecture: $(uname -m)\"; exit 1 ;;\nesac\n\n# Adoptium's API publishes the JRE archive's SHA-256 separately from the\n# GitHub release asset that hosts it.\nJRE_ASSET=$(curl -fsSL \"https://api.adoptium.net/v3/assets/latest/25/hotspot?architecture=${JAVA_ARCH}&image_type=jre&os=linux&vendor=eclipse\")\nJRE_URL=$(echo \"${JRE_ASSET}\" | jq -r '.[0].binary.package.link // empty')\nJRE_SHA256=$(echo \"${JRE_ASSET}\" | jq -r '.[0].binary.package.checksum // empty')\n\nif [[ ! \"${JRE_URL}\" =~ ^https:// ]] || [[ ! \"${JRE_SHA256}\" =~ ^[0-9a-f]{64}$ ]]; then\n    echo \"Could not resolve a verifiable Java runtime download.\"\n    exit 1\nfi\n\ncurl -fsSL -o /tmp/jre.tar.gz \"${JRE_URL}\"\n\nif ! echo \"${JRE_SHA256}  /tmp/jre.tar.gz\" | sha256sum -c -; then\n    echo \"Checksum mismatch for the Java runtime; aborting.\"\n    exit 1\nfi\n\nmkdir -p /tmp/jre\ntar -xzf /tmp/jre.tar.gz -C /tmp/jre --strip-components=1\nrm -f /tmp/jre.tar.gz\n\necho \"Installing NeoForge ${NEOFORGE_VERSION}.\"\nINSTALLER_URL=\"${MAVEN}/releases/net/neoforged/neoforge/${NEOFORGE_VERSION}/neoforge-${NEOFORGE_VERSION}-installer.jar\"\ncurl -fsSL -o neoforge-installer.jar \"${INSTALLER_URL}\"\n\n# NeoForge only publishes hashes as Maven sidecars on the same host, so this\n# guards against corrupted or swapped downloads, not a compromised Maven.\nEXPECTED_SHA256=$(curl -fsSL \"${INSTALLER_URL}.sha256\" | tr -d '[:space:]')\n\nif [[ ! \"${EXPECTED_SHA256}\" =~ ^[0-9a-f]{64}$ ]] || ! echo \"${EXPECTED_SHA256}  neoforge-installer.jar\" | sha256sum -c -; then\n    echo \"Checksum verification failed for the NeoForge installer; aborting.\"\n    rm -f neoforge-installer.jar\n    exit 1\nfi\n\n/tmp/jre/bin/java -jar neoforge-installer.jar --install-server .\n\n# A fixed path keeps the startup command independent from the installed version.\ncp \"libraries/net/neoforged/neoforge/${NEOFORGE_VERSION}/unix_args.txt\" unix_args.txt\nrm -f neoforge-installer.jar neoforge-installer.jar.log run.sh run.bat\n\ntouch user_jvm_args.txt\nmkdir -p mods\necho \"eula=true\" > eula.txt",
+      "variables": [
+        {
+          "name": "Minecraft Version",
+          "description": "Minecraft version (e.g. 1.21.1 or 26.3). Ignored when a NeoForge version is set.",
+          "env_variable": "MINECRAFT_VERSION",
+          "default_value": "latest",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^[\\w.+-]+$/|max:32",
+          "field_type": "text"
+        },
+        {
+          "name": "NeoForge Version",
+          "description": "Exact NeoForge version (e.g. 21.1.200), or \"latest\".",
+          "env_variable": "NEOFORGE_VERSION",
+          "default_value": "latest",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^[\\w.+-]+$/|max:32",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "minecraft-paper",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "minecraft",
+      "icon": "leaf",
+      "name": "Minecraft: Paper",
+      "author": "skyport",
+      "description": "High-performance Spigot fork with plugin support and aggressive optimisations.",
+      "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}}",
+      "docker_images": {
+        "Java 25": "ghcr.io/skyportsh/images:java_25",
+        "Java 21": "ghcr.io/skyportsh/images:java_21",
+        "Java 17": "ghcr.io/skyportsh/images:java_17",
+        "Java 16": "ghcr.io/skyportsh/images:java_16",
+        "Java 11": "ghcr.io/skyportsh/images:java_11",
+        "Java 8": "ghcr.io/skyportsh/images:java_8"
+      },
+      "features": [
+        "eula"
+      ],
+      "config_files": "{\"server.properties\":{\"parser\":\"properties\",\"find\":{\"server-ip\":\"0.0.0.0\",\"server-port\":\"{{server.build.default.port}}\",\"query.port\":\"{{server.build.default.port}}\"}}}",
+      "config_startup": "{\"done\":\")! For help, type\"}",
+      "config_logs": "{}",
+      "config_stop": "stop",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl jq\n\ncd /mnt/server\n\nAPI=\"https://fill.papermc.io/v3/projects/paper\"\n\nif [ -z \"${MINECRAFT_VERSION}\" ] || [ \"${MINECRAFT_VERSION}\" == \"latest\" ]; then\n    # Newest stable version (skip release candidates and pre-releases).\n    MINECRAFT_VERSION=$(curl -fsSL \"${API}\" | jq -r '[.versions[][] | select(test(\"-(rc|pre|snapshot)\") | not)] | .[0]')\nfi\n\nif [ -z \"${BUILD_NUMBER}\" ] || [ \"${BUILD_NUMBER}\" == \"latest\" ]; then\n    # Newest stable build of that version.\n    BUILD_JSON=$(curl -fsSL \"${API}/versions/${MINECRAFT_VERSION}/builds\" | jq -c '[.[] | select(.channel == \"STABLE\")] | .[0]')\nelse\n    BUILD_JSON=$(curl -fsSL \"${API}/versions/${MINECRAFT_VERSION}/builds/${BUILD_NUMBER}\")\nfi\n\nDOWNLOAD_URL=$(echo \"${BUILD_JSON}\" | jq -r '.downloads[\"server:default\"].url')\nEXPECTED_SHA256=$(echo \"${BUILD_JSON}\" | jq -r '.downloads[\"server:default\"].checksums.sha256')\n\nif [ -z \"${DOWNLOAD_URL}\" ] || [ \"${DOWNLOAD_URL}\" == \"null\" ]; then\n    echo \"Could not resolve a Paper download for version ${MINECRAFT_VERSION} (build ${BUILD_NUMBER:-latest}).\"\n    exit 1\nfi\n\ncurl -fsSL -o \"${SERVER_JARFILE}\" \"${DOWNLOAD_URL}\"\n\nif ! echo \"${EXPECTED_SHA256}  ${SERVER_JARFILE}\" | sha256sum -c -; then\n    echo \"Checksum mismatch for the downloaded Paper jar.\"\n    rm -f \"${SERVER_JARFILE}\"\n    exit 1\nfi\n\necho \"eula=true\" > eula.txt",
+      "variables": [
+        {
+          "name": "Server Jar File",
+          "description": "Filename the Paper jar is saved to.",
+          "env_variable": "SERVER_JARFILE",
+          "default_value": "server.jar",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+          "field_type": "text"
+        },
+        {
+          "name": "Minecraft Version",
+          "description": "Paper Minecraft version. Use \"latest\" for the newest available.",
+          "env_variable": "MINECRAFT_VERSION",
+          "default_value": "latest",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|string|max:32",
+          "field_type": "text"
+        },
+        {
+          "name": "Build Number",
+          "description": "Specific Paper build number, or \"latest\".",
+          "env_variable": "BUILD_NUMBER",
+          "default_value": "latest",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|string|max:32",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "minecraft-sponge",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "minecraft",
+      "icon": "droplet",
+      "name": "Minecraft: Sponge",
+      "author": "skyport",
+      "description": "SpongeVanilla: the Sponge plugin API on a vanilla server. Latest recommended build by default.",
+      "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}}",
+      "docker_images": {
+        "Java 25": "ghcr.io/skyportsh/images:java_25",
+        "Java 21": "ghcr.io/skyportsh/images:java_21",
+        "Java 17": "ghcr.io/skyportsh/images:java_17",
+        "Java 16": "ghcr.io/skyportsh/images:java_16",
+        "Java 11": "ghcr.io/skyportsh/images:java_11",
+        "Java 8": "ghcr.io/skyportsh/images:java_8"
+      },
+      "features": [
+        "eula"
+      ],
+      "config_files": "{\"server.properties\":{\"parser\":\"properties\",\"find\":{\"server-ip\":\"0.0.0.0\",\"server-port\":\"{{server.build.default.port}}\",\"query.port\":\"{{server.build.default.port}}\"}}}",
+      "config_startup": "{\"done\":\")! For help, type\"}",
+      "config_logs": "{}",
+      "config_stop": "stop",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl jq\n\ncd /mnt/server\n\nAPI=\"https://dl-api.spongepowered.org/v2/groups/org.spongepowered/artifacts/spongevanilla/versions\"\n\nif [ -z \"${SPONGE_VERSION}\" ] || [ \"${SPONGE_VERSION}\" == \"latest\" ]; then\n    SPONGE_VERSION=$(curl -fsSL \"${API}?recommended=true&limit=1\" | jq -r '.artifacts | keys_unsorted[0] // empty')\nfi\n\nif [[ ! \"${SPONGE_VERSION}\" =~ ^[A-Za-z0-9._-]+$ ]]; then\n    echo \"Could not resolve SpongeVanilla version ${SPONGE_VERSION}.\"\n    exit 1\nfi\n\n# Modern builds publish the runnable jar as \"universal\"; older ones as the unclassified jar.\nASSET=$(curl -fsSL \"${API}/${SPONGE_VERSION}\" | jq -c '[.assets[] | select(.extension == \"jar\" and (.classifier == \"universal\" or .classifier == \"\"))] | sort_by(.classifier != \"universal\") | .[0] // empty')\nDOWNLOAD_URL=$(echo \"${ASSET}\" | jq -r '.downloadUrl // empty')\nEXPECTED_SHA1=$(echo \"${ASSET}\" | jq -r '.sha1 // empty')\n\nif [[ ! \"${DOWNLOAD_URL}\" =~ ^https:// ]] || [[ ! \"${EXPECTED_SHA1}\" =~ ^[0-9a-f]{40}$ ]]; then\n    echo \"SpongeVanilla ${SPONGE_VERSION} has no verifiable server download.\"\n    exit 1\nfi\n\ncurl -fsSL -o \"${SERVER_JARFILE}\" \"${DOWNLOAD_URL}\"\n\n# Sponge's download API publishes the jar's SHA-1 alongside its Maven URL.\nif ! echo \"${EXPECTED_SHA1}  ${SERVER_JARFILE}\" | sha1sum -c -; then\n    echo \"Checksum mismatch for the SpongeVanilla jar; aborting.\"\n    rm -f \"${SERVER_JARFILE}\"\n    exit 1\nfi\n\necho \"eula=true\" > eula.txt\n",
+      "variables": [
+        {
+          "name": "Server Jar File",
+          "description": "Filename the server jar is saved to.",
+          "env_variable": "SERVER_JARFILE",
+          "default_value": "server.jar",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+          "field_type": "text"
+        },
+        {
+          "name": "Sponge Version",
+          "description": "SpongeVanilla version (e.g. 1.21.10-17.0.0). Use \"latest\" for the newest recommended build.",
+          "env_variable": "SPONGE_VERSION",
+          "default_value": "latest",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^([a-zA-Z0-9.\\-_]+)$/",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "minecraft-vanilla",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "minecraft",
+      "icon": "cube",
+      "name": "Minecraft: Vanilla",
+      "author": "skyport",
+      "description": "Official Mojang Minecraft Java server. Latest release by default; pick any version.",
+      "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}}",
+      "docker_images": {
+        "Java 25": "ghcr.io/skyportsh/images:java_25",
+        "Java 21": "ghcr.io/skyportsh/images:java_21",
+        "Java 17": "ghcr.io/skyportsh/images:java_17",
+        "Java 16": "ghcr.io/skyportsh/images:java_16",
+        "Java 11": "ghcr.io/skyportsh/images:java_11",
+        "Java 8": "ghcr.io/skyportsh/images:java_8"
+      },
+      "features": [
+        "eula"
+      ],
+      "config_files": "{\"server.properties\":{\"parser\":\"properties\",\"find\":{\"server-ip\":\"0.0.0.0\",\"server-port\":\"{{server.build.default.port}}\",\"query.port\":\"{{server.build.default.port}}\"}}}",
+      "config_startup": "{\"done\":\")! For help, type\"}",
+      "config_logs": "{}",
+      "config_stop": "stop",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl jq\n\ncd /mnt/server\n\nif [ -z \"${MINECRAFT_VERSION}\" ] || [ \"${MINECRAFT_VERSION}\" == \"latest\" ]; then\n    MINECRAFT_VERSION=$(curl -fsSL https://launchermeta.mojang.com/mc/game/version_manifest.json | jq -r '.latest.release')\nfi\n\nMANIFEST_URL=$(curl -fsSL https://launchermeta.mojang.com/mc/game/version_manifest.json | jq -r --arg V \"${MINECRAFT_VERSION}\" '.versions[] | select(.id==$V) | .url')\n\nif [ -z \"${MANIFEST_URL}\" ] || [ \"${MANIFEST_URL}\" == \"null\" ]; then\n    echo \"Could not resolve Minecraft version ${MINECRAFT_VERSION}.\"\n    exit 1\nfi\n\nVERSION_JSON=$(curl -fsSL \"${MANIFEST_URL}\")\nDOWNLOAD_URL=$(echo \"${VERSION_JSON}\" | jq -r '.downloads.server.url // empty')\nEXPECTED_SHA1=$(echo \"${VERSION_JSON}\" | jq -r '.downloads.server.sha1 // empty')\n\nif [[ ! \"${DOWNLOAD_URL}\" =~ ^https:// ]] || [[ ! \"${EXPECTED_SHA1}\" =~ ^[0-9a-f]{40}$ ]]; then\n    echo \"Minecraft ${MINECRAFT_VERSION} has no verifiable server download.\"\n    exit 1\nfi\n\ncurl -fsSL -o \"${SERVER_JARFILE}\" \"${DOWNLOAD_URL}\"\n\n# Mojang publishes the server jar's SHA-1 in the version manifest\n# (launchermeta), separately from the jar host (piston-data).\nif ! echo \"${EXPECTED_SHA1}  ${SERVER_JARFILE}\" | sha1sum -c -; then\n    echo \"Checksum mismatch for the Minecraft server jar; aborting.\"\n    rm -f \"${SERVER_JARFILE}\"\n    exit 1\nfi\n\necho \"eula=true\" > eula.txt",
+      "variables": [
+        {
+          "name": "Server Jar File",
+          "description": "Filename the server jar is saved to.",
+          "env_variable": "SERVER_JARFILE",
+          "default_value": "server.jar",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+          "field_type": "text"
+        },
+        {
+          "name": "Minecraft Version",
+          "description": "Vanilla version to install. Use \"latest\" for the newest release.",
+          "env_variable": "MINECRAFT_VERSION",
+          "default_value": "latest",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|string|max:32",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "minecraft-velocity",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "minecraft",
+      "icon": "network",
+      "name": "Minecraft: Velocity",
+      "author": "skyport",
+      "description": "Modern, high-performance Minecraft proxy from PaperMC. Configure backends in velocity.toml.",
+      "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -XX:+UseG1GC -XX:G1HeapRegionSize=4M -XX:+UnlockExperimentalVMOptions -XX:+ParallelRefProcEnabled -XX:MaxInlineLevel=15 -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}} --port {{SERVER_PORT}}",
+      "docker_images": {
+        "Java 25": "ghcr.io/skyportsh/images:java_25",
+        "Java 21": "ghcr.io/skyportsh/images:java_21",
+        "Java 17": "ghcr.io/skyportsh/images:java_17"
+      },
+      "features": [],
+      "config_files": "{}",
+      "config_startup": "{\"done\":\"Done (\"}",
+      "config_logs": "{}",
+      "config_stop": "shutdown",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -euo pipefail\n\napt update\napt install -y curl jq\n\ncd /mnt/server\n\nAPI=\"https://fill.papermc.io/v3/projects/velocity\"\nVELOCITY_VERSION=\"${VELOCITY_VERSION:-latest}\"\nBUILD_NUMBER=\"${BUILD_NUMBER:-latest}\"\n\nif [ \"${VELOCITY_VERSION}\" == \"latest\" ]; then\n    # Newest version that is not a snapshot.\n    VELOCITY_VERSION=$(curl -fsSL \"${API}\" | jq -r '[.versions[][] | select(test(\"SNAPSHOT\") | not)] | .[0]')\nfi\n\nif [ \"${BUILD_NUMBER}\" == \"latest\" ]; then\n    # Newest stable build, or the newest build for versions without one.\n    BUILD_JSON=$(curl -fsSL \"${API}/versions/${VELOCITY_VERSION}/builds\" | jq -c 'map(select(.channel == \"STABLE\"))[0] // .[0]')\nelse\n    BUILD_JSON=$(curl -fsSL \"${API}/versions/${VELOCITY_VERSION}/builds/${BUILD_NUMBER}\")\nfi\n\nDOWNLOAD_URL=$(echo \"${BUILD_JSON}\" | jq -r '.downloads[\"server:default\"].url // empty')\nEXPECTED_SHA256=$(echo \"${BUILD_JSON}\" | jq -r '.downloads[\"server:default\"].checksums.sha256 // empty')\n\nif [ -z \"${DOWNLOAD_URL}\" ]; then\n    echo \"Could not resolve a Velocity download for version ${VELOCITY_VERSION} (build ${BUILD_NUMBER}).\"\n    exit 1\nfi\n\necho \"Installing Velocity ${VELOCITY_VERSION}.\"\ncurl -fsSL -o \"${SERVER_JARFILE}\" \"${DOWNLOAD_URL}\"\necho \"${EXPECTED_SHA256}  ${SERVER_JARFILE}\" | sha256sum -c -",
+      "variables": [
+        {
+          "name": "Server Jar File",
+          "description": "Filename the Velocity jar is saved to.",
+          "env_variable": "SERVER_JARFILE",
+          "default_value": "velocity.jar",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+          "field_type": "text"
+        },
+        {
+          "name": "Velocity Version",
+          "description": "Velocity version, or \"latest\". Velocity 4 requires Java 25.",
+          "env_variable": "VELOCITY_VERSION",
+          "default_value": "latest",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^[\\w.+-]+$/|max:32",
+          "field_type": "text"
+        },
+        {
+          "name": "Build Number",
+          "description": "Specific Velocity build number, or \"latest\".",
+          "env_variable": "BUILD_NUMBER",
+          "default_value": "latest",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^[\\w.+-]+$/|max:32",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "game-ark",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "game",
+      "icon": "bone",
+      "name": "ARK: Survival Evolved",
+      "author": "skyport",
+      "description": "ARK: Survival Evolved dedicated server (app 376030) via SteamCMD. Save with the RCON command saveworld before stopping.",
+      "startup": "./ShooterGame/Binaries/Linux/ShooterGameServer {{SERVER_MAP}}?listen?SessionName=\"{{SESSION_NAME}}\"?ServerPassword={{ARK_PASSWORD}}?ServerAdminPassword={{ARK_ADMIN_PASSWORD}}?Port={{SERVER_PORT}}?RCONPort={{RCON_PORT}}?QueryPort={{QUERY_PORT}}?RCONEnabled=True?MaxPlayers={{MAX_PLAYERS}} -server -log {{ARGS}}",
+      "docker_images": {
+        "Source": "ghcr.io/skyportsh/games:source"
+      },
+      "features": [],
+      "config_files": "{}",
+      "config_startup": "{\"done\":\"Server has completed startup and is now advertising for join\"}",
+      "config_logs": "{}",
+      "config_stop": "^C",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl tar lib32gcc-s1 lib32stdc++6\n\nmkdir -p /mnt/server/steamcmd /mnt/server/steamapps\ncd /mnt/server/steamcmd\n# The SteamCMD bootstrap archive has no published checksum from Valve; it is fetched\n# over HTTPS with --fail, and SteamCMD then validates the game files it installs.\ncurl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz\n\n# SteamCMD often fails on its first run while self-updating or before appinfo is cached, so prime and retry.\n./steamcmd.sh +quit || true\ninstalled=0\nfor attempt in 1 2 3; do\n    if ./steamcmd.sh +@sSteamCmdForcePlatformType linux +force_install_dir /mnt/server +login anonymous +app_info_update 1 +app_update 376030 validate +quit; then\n        installed=1\n        break\n    fi\n    echo \"SteamCMD attempt ${attempt} failed.\"\n    sleep 3\ndone\n\nif [ \"${installed}\" != \"1\" ]; then\n    exit 1\nfi\n\n# Dedicated servers load the Steam client library from ~/.steam/sdk{32,64}; HOME is /mnt/server at runtime.\nmkdir -p /mnt/server/.steam/sdk32 /mnt/server/.steam/sdk64\ncp -v linux32/steamclient.so /mnt/server/.steam/sdk32/steamclient.so\ncp -v linux64/steamclient.so /mnt/server/.steam/sdk64/steamclient.so\n",
+      "variables": [
+        {
+          "name": "Server Password",
+          "description": "Password players need to join. Leave empty for a public server.",
+          "env_variable": "ARK_PASSWORD",
+          "default_value": "",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "nullable|alpha_dash|between:1,100",
+          "field_type": "text"
+        },
+        {
+          "name": "Admin Password",
+          "description": "Password for admin commands and RCON.",
+          "env_variable": "ARK_ADMIN_PASSWORD",
+          "default_value": "PleaseChangeMe",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|alpha_dash|between:6,100",
+          "field_type": "text"
+        },
+        {
+          "name": "Map",
+          "description": "Map to load (TheIsland, TheCenter, Ragnarok, ...).",
+          "env_variable": "SERVER_MAP",
+          "default_value": "TheIsland",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|alpha_dash|max:32",
+          "field_type": "text"
+        },
+        {
+          "name": "Session Name",
+          "description": "Server name shown in the server browser.",
+          "env_variable": "SESSION_NAME",
+          "default_value": "A Skyport Hosted ARK Server",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|string|max:128",
+          "field_type": "text"
+        },
+        {
+          "name": "Max Players",
+          "description": "Maximum players allowed online at once.",
+          "env_variable": "MAX_PLAYERS",
+          "default_value": "20",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|integer|min:1|max:200",
+          "field_type": "text"
+        },
+        {
+          "name": "RCON Port",
+          "description": "Port the RCON listener binds to.",
+          "env_variable": "RCON_PORT",
+          "default_value": "27020",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|integer|min:1024|max:65535",
+          "field_type": "text"
+        },
+        {
+          "name": "Query Port",
+          "description": "Steam query port.",
+          "env_variable": "QUERY_PORT",
+          "default_value": "27015",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|integer|min:1024|max:65535",
+          "field_type": "text"
+        },
+        {
+          "name": "Extra Arguments",
+          "description": "Extra command line arguments. -NoBattlEye disables BattlEye.",
+          "env_variable": "ARGS",
+          "default_value": "-NoBattlEye",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "nullable|string|max:255",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "game-cs2",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "game",
+      "icon": "crosshair",
+      "name": "Counter-Strike 2",
+      "author": "skyport",
+      "description": "Counter-Strike 2 dedicated server (app 730) via SteamCMD, on the Steam Runtime. Set a Game Server Login Token for public listing.",
+      "startup": "./game/cs2.sh -dedicated -ip 0.0.0.0 -port {{SERVER_PORT}} -maxplayers {{MAX_PLAYERS}} +map {{SRCDS_MAP}} +sv_setsteamaccount {{STEAM_ACC}}",
+      "docker_images": {
+        "Steam Runtime": "ghcr.io/skyportsh/steamcmd:sniper"
+      },
+      "features": [],
+      "config_files": "{}",
+      "config_startup": "{\"done\":\"Connection to Steam servers successful\"}",
+      "config_logs": "{}",
+      "config_stop": "quit",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl tar lib32gcc-s1 lib32stdc++6\n\nmkdir -p /mnt/server/steamcmd /mnt/server/steamapps\ncd /mnt/server/steamcmd\n# The SteamCMD bootstrap archive has no published checksum from Valve; it is fetched\n# over HTTPS with --fail, and SteamCMD then validates the game files it installs.\ncurl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz\n\n# SteamCMD often fails on its first run while self-updating or before appinfo is cached, so prime and retry.\n./steamcmd.sh +quit || true\ninstalled=0\nfor attempt in 1 2 3; do\n    if ./steamcmd.sh +@sSteamCmdForcePlatformType linux +force_install_dir /mnt/server +login anonymous +app_info_update 1 +app_update 730 validate +quit; then\n        installed=1\n        break\n    fi\n    echo \"SteamCMD attempt ${attempt} failed.\"\n    sleep 3\ndone\n\nif [ \"${installed}\" != \"1\" ]; then\n    exit 1\nfi\n\n# Dedicated servers load the Steam client library from ~/.steam/sdk{32,64}; HOME is /mnt/server at runtime.\nmkdir -p /mnt/server/.steam/sdk32 /mnt/server/.steam/sdk64\ncp -v linux32/steamclient.so /mnt/server/.steam/sdk32/steamclient.so\ncp -v linux64/steamclient.so /mnt/server/.steam/sdk64/steamclient.so\n",
+      "variables": [
+        {
+          "name": "Map",
+          "description": "Initial map to load.",
+          "env_variable": "SRCDS_MAP",
+          "default_value": "de_dust2",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|alpha_dash|max:64",
+          "field_type": "text"
+        },
+        {
+          "name": "Max Players",
+          "description": "Maximum number of players.",
+          "env_variable": "MAX_PLAYERS",
+          "default_value": "16",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|integer|min:1|max:64",
+          "field_type": "text"
+        },
+        {
+          "name": "Game Server Login Token",
+          "description": "Token from https://steamcommunity.com/dev/managegameservers (app 730). Needed to be listed publicly.",
+          "env_variable": "STEAM_ACC",
+          "default_value": "",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "nullable|alpha_num|size:32",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "game-source-custom",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "game",
+      "icon": "wrench",
+      "name": "Custom Source Engine Game",
+      "author": "skyport",
+      "description": "Any Source engine dedicated server SteamCMD can install anonymously: set its app id and game directory.",
+      "startup": "./srcds_run -game {{SRCDS_GAME}} -console -port {{SERVER_PORT}} +map {{SRCDS_MAP}} +maxplayers {{MAX_PLAYERS}} +ip 0.0.0.0 -strictportbind -norestart",
+      "docker_images": {
+        "Source": "ghcr.io/skyportsh/games:source"
+      },
+      "features": [],
+      "config_files": "{}",
+      "config_startup": "{\"done\":\"gameserver Steam ID\"}",
+      "config_logs": "{}",
+      "config_stop": "quit",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl tar lib32gcc-s1 lib32stdc++6\n\nif [[ ! \"${SRCDS_APPID}\" =~ ^[0-9]{1,7}$ ]]; then\n    echo \"SRCDS_APPID must be a numeric Steam app id.\"\n    exit 1\nfi\n\nmkdir -p /mnt/server/steamcmd /mnt/server/steamapps\ncd /mnt/server/steamcmd\n# The SteamCMD bootstrap archive has no published checksum from Valve; it is fetched\n# over HTTPS with --fail, and SteamCMD then validates the game files it installs.\ncurl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz\n\n# SteamCMD often fails on its first run while self-updating or before appinfo is cached, so prime and retry.\n./steamcmd.sh +quit || true\ninstalled=0\nfor attempt in 1 2 3; do\n    if ./steamcmd.sh +@sSteamCmdForcePlatformType linux +force_install_dir /mnt/server +login anonymous +app_info_update 1 +app_update \"${SRCDS_APPID}\" validate +quit; then\n        installed=1\n        break\n    fi\n    echo \"SteamCMD attempt ${attempt} failed.\"\n    sleep 3\ndone\n\nif [ \"${installed}\" != \"1\" ]; then\n    exit 1\nfi\n\n# Dedicated servers load the Steam client library from ~/.steam/sdk{32,64}; HOME is /mnt/server at runtime.\nmkdir -p /mnt/server/.steam/sdk32 /mnt/server/.steam/sdk64\ncp -v linux32/steamclient.so /mnt/server/.steam/sdk32/steamclient.so\ncp -v linux64/steamclient.so /mnt/server/.steam/sdk64/steamclient.so\n",
+      "variables": [
+        {
+          "name": "Steam App ID",
+          "description": "Dedicated server app id (https://developer.valvesoftware.com/wiki/Dedicated_Servers_List).",
+          "env_variable": "SRCDS_APPID",
+          "default_value": "",
+          "user_viewable": true,
+          "user_editable": false,
+          "rules": "required|numeric|digits_between:1,7",
+          "field_type": "text"
+        },
+        {
+          "name": "Game Directory",
+          "description": "Value passed to -game (e.g. cstrike, dod, hl2mp).",
+          "env_variable": "SRCDS_GAME",
+          "default_value": "",
+          "user_viewable": true,
+          "user_editable": false,
+          "rules": "required|alpha_dash|between:1,100",
+          "field_type": "text"
+        },
+        {
+          "name": "Map",
+          "description": "Initial map to load.",
+          "env_variable": "SRCDS_MAP",
+          "default_value": "",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|alpha_dash|max:64",
+          "field_type": "text"
+        },
+        {
+          "name": "Max Players",
+          "description": "Maximum number of players.",
+          "env_variable": "MAX_PLAYERS",
+          "default_value": "24",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|integer|min:1|max:128",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "game-garrysmod",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "game",
+      "icon": "puzzle",
+      "name": "Garry's Mod",
+      "author": "skyport",
+      "description": "Source-engine sandbox. Installs the Garry's Mod dedicated server (app 4020) via SteamCMD.",
+      "startup": "./srcds_run -game garrysmod -console -port {{SERVER_PORT}} +map {{SRCDS_MAP}} +maxplayers {{MAX_PLAYERS}} +gamemode {{GAMEMODE}} $( [ -z \"{{WORKSHOP_ID}}\" ] || printf %s \"+host_workshop_collection {{WORKSHOP_ID}}\" ) $( [ \"{{LUA_REFRESH}}\" == \"1\" ] || printf %s \"-disableluarefresh\" )",
+      "docker_images": {
+        "Source": "ghcr.io/skyportsh/games:source"
+      },
+      "features": [],
+      "config_files": "{}",
+      "config_startup": "{\"done\":\"VAC secure mode is activated\"}",
+      "config_logs": "{}",
+      "config_stop": "quit",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl tar lib32gcc-s1 lib32stdc++6\n\nmkdir -p /mnt/server/steamcmd\ncd /mnt/server/steamcmd\n# The SteamCMD bootstrap archive has no published checksum from Valve; it is fetched\n# over HTTPS with --fail, and SteamCMD then validates the game files it installs.\ncurl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz\n\n# SteamCMD often fails on its first run while self-updating or before appinfo is cached, so prime and retry.\n./steamcmd.sh +quit || true\nfor attempt in 1 2 3; do\n    if ./steamcmd.sh +@sSteamCmdForcePlatformType linux +force_install_dir /mnt/server +login anonymous +app_info_update 1 +app_update 4020 validate +quit; then\n        exit 0\n    fi\n    echo \"SteamCMD attempt ${attempt} failed.\"\n    sleep 3\ndone\nexit 1",
+      "variables": [
+        {
+          "name": "Map",
+          "description": "Initial map to load.",
+          "env_variable": "SRCDS_MAP",
+          "default_value": "gm_construct",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|string|max:64",
+          "field_type": "text"
+        },
+        {
+          "name": "Max Players",
+          "description": "Maximum number of players.",
+          "env_variable": "MAX_PLAYERS",
+          "default_value": "32",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|integer|min:1|max:128",
+          "field_type": "text"
+        },
+        {
+          "name": "Gamemode",
+          "description": "Initial gamemode (sandbox, ttt, darkrp, …).",
+          "env_variable": "GAMEMODE",
+          "default_value": "sandbox",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|string|max:32",
+          "field_type": "text"
+        },
+        {
+          "name": "Workshop Collection ID",
+          "description": "Optional Steam Workshop collection ID to download and mount on startup.",
+          "env_variable": "WORKSHOP_ID",
+          "default_value": "",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "nullable|regex:/^\\d+$/|max:32",
+          "field_type": "text"
+        },
+        {
+          "name": "Lua Auto-Refresh",
+          "description": "Automatically reload modified Lua files on disk (1 = enabled, 0 = disabled).",
+          "env_variable": "LUA_REFRESH",
+          "default_value": "1",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|in:0,1",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "game-hytale",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "game",
+      "icon": "gem",
+      "name": "Hytale",
+      "author": "skyport",
+      "description": "Hytale runtime image scaffold. Drop your build into /mnt/server after install.",
+      "startup": "./start.sh",
+      "docker_images": {
+        "Hytale": "ghcr.io/skyportsh/games:hytale"
+      },
+      "features": [],
+      "config_files": "{}",
+      "config_startup": "{\"done\":\"Server ready\"}",
+      "config_logs": "{}",
+      "config_stop": "stop",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -eo pipefail\n\ncd /mnt/server\ncat > start.sh <<'SH'\n#!/bin/bash\necho \"Hytale starter — drop your build into /mnt/server then customise this start.sh\"\nsleep infinity\nSH\nchmod +x start.sh",
+      "variables": []
+    },
+    {
+      "key": "game-insurgency",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "game",
+      "icon": "shield",
+      "name": "Insurgency",
+      "author": "skyport",
+      "description": "Insurgency (2014) dedicated server (app 237410) via SteamCMD.",
+      "startup": "./srcds_run -game insurgency -console -port {{SERVER_PORT}} +map {{SRCDS_MAP}} +maxplayers {{MAX_PLAYERS}} +ip 0.0.0.0 -strictportbind -norestart",
+      "docker_images": {
+        "Source": "ghcr.io/skyportsh/games:source"
+      },
+      "features": [],
+      "config_files": "{}",
+      "config_startup": "{\"done\":\"gameserver Steam ID\"}",
+      "config_logs": "{}",
+      "config_stop": "quit",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl tar lib32gcc-s1 lib32stdc++6\n\nmkdir -p /mnt/server/steamcmd /mnt/server/steamapps\ncd /mnt/server/steamcmd\n# The SteamCMD bootstrap archive has no published checksum from Valve; it is fetched\n# over HTTPS with --fail, and SteamCMD then validates the game files it installs.\ncurl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz\n\n# SteamCMD often fails on its first run while self-updating or before appinfo is cached, so prime and retry.\n./steamcmd.sh +quit || true\ninstalled=0\nfor attempt in 1 2 3; do\n    if ./steamcmd.sh +@sSteamCmdForcePlatformType linux +force_install_dir /mnt/server +login anonymous +app_info_update 1 +app_update 237410 validate +quit; then\n        installed=1\n        break\n    fi\n    echo \"SteamCMD attempt ${attempt} failed.\"\n    sleep 3\ndone\n\nif [ \"${installed}\" != \"1\" ]; then\n    exit 1\nfi\n\n# Dedicated servers load the Steam client library from ~/.steam/sdk{32,64}; HOME is /mnt/server at runtime.\nmkdir -p /mnt/server/.steam/sdk32 /mnt/server/.steam/sdk64\ncp -v linux32/steamclient.so /mnt/server/.steam/sdk32/steamclient.so\ncp -v linux64/steamclient.so /mnt/server/.steam/sdk64/steamclient.so\n",
+      "variables": [
+        {
+          "name": "Map",
+          "description": "Initial map to load.",
+          "env_variable": "SRCDS_MAP",
+          "default_value": "sinjar",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^(\\w{1,32})$/",
+          "field_type": "text"
+        },
+        {
+          "name": "Max Players",
+          "description": "Maximum number of players.",
+          "env_variable": "MAX_PLAYERS",
+          "default_value": "32",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|integer|min:1|max:64",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "game-rust",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "game",
+      "icon": "flame",
+      "name": "Rust",
+      "author": "skyport",
+      "description": "Facepunch Rust dedicated server, installed via SteamCMD.",
+      "startup": "./RustDedicated -batchmode +server.port {{SERVER_PORT}} +server.identity \"rust\" +rcon.port {{RCON_PORT}} +rcon.web true +server.hostname \"{{HOSTNAME}}\" +server.level \"{{LEVEL}}\" +server.description \"{{DESCRIPTION}}\" +server.url \"{{SERVER_URL}}\" +server.headerimage \"{{SERVER_IMG}}\" +server.maxplayers {{MAX_PLAYERS}} +rcon.password \"{{RCON_PASS}}\" +server.saveinterval {{SAVEINTERVAL}} +app.port {{APP_PORT}}",
+      "docker_images": {
+        "Rust": "ghcr.io/skyportsh/games:rust"
+      },
+      "features": [],
+      "config_files": "{}",
+      "config_startup": "{\"done\":\"Server startup complete\"}",
+      "config_logs": "{}",
+      "config_stop": "quit",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl tar lib32gcc-s1\n\nmkdir -p /mnt/server/steamcmd\ncd /mnt/server/steamcmd\n# The SteamCMD bootstrap archive has no published checksum from Valve; it is fetched\n# over HTTPS with --fail, and SteamCMD then validates the game files it installs.\ncurl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz\n\n# SteamCMD often fails on its first run while self-updating or before appinfo is cached, so prime and retry.\n./steamcmd.sh +quit || true\nfor attempt in 1 2 3; do\n    if ./steamcmd.sh +@sSteamCmdForcePlatformType linux +force_install_dir /mnt/server +login anonymous +app_info_update 1 +app_update 258550 validate +quit; then\n        exit 0\n    fi\n    echo \"SteamCMD attempt ${attempt} failed.\"\n    sleep 3\ndone\nexit 1",
+      "variables": [
+        {
+          "name": "Hostname",
+          "description": "Server name shown in the in-game browser.",
+          "env_variable": "HOSTNAME",
+          "default_value": "A Skyport Rust Server",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|string|max:64",
+          "field_type": "text"
+        },
+        {
+          "name": "Level",
+          "description": "Map procedural generation seed/level.",
+          "env_variable": "LEVEL",
+          "default_value": "Procedural Map",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|string|max:64",
+          "field_type": "text"
+        },
+        {
+          "name": "Max Players",
+          "description": "Maximum players allowed online at once.",
+          "env_variable": "MAX_PLAYERS",
+          "default_value": "40",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|integer|min:1|max:512",
+          "field_type": "text"
+        },
+        {
+          "name": "RCON Password",
+          "description": "Password for RCON access.",
+          "env_variable": "RCON_PASS",
+          "default_value": "CHANGEME",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|string|min:6|max:64",
+          "field_type": "text"
+        },
+        {
+          "name": "RCON Port",
+          "description": "Port the RCON listener binds to.",
+          "env_variable": "RCON_PORT",
+          "default_value": "28016",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|integer|min:1024|max:65535",
+          "field_type": "text"
+        },
+        {
+          "name": "App Port",
+          "description": "Rust+ companion app port.",
+          "env_variable": "APP_PORT",
+          "default_value": "28082",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|integer|min:1024|max:65535",
+          "field_type": "text"
+        },
+        {
+          "name": "Save Interval",
+          "description": "Seconds between automatic world saves.",
+          "env_variable": "SAVEINTERVAL",
+          "default_value": "300",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|integer|min:60|max:3600",
+          "field_type": "text"
+        },
+        {
+          "name": "Description",
+          "description": "Long-form description displayed in the server browser.",
+          "env_variable": "DESCRIPTION",
+          "default_value": "Powered by Skyport",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "nullable|string|max:255",
+          "field_type": "text"
+        },
+        {
+          "name": "Server URL",
+          "description": "Optional homepage URL.",
+          "env_variable": "SERVER_URL",
+          "default_value": "https://skyport.dev",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "nullable|url|max:255",
+          "field_type": "text"
+        },
+        {
+          "name": "Header Image",
+          "description": "URL to a 512x256 PNG header image.",
+          "env_variable": "SERVER_IMG",
+          "default_value": "",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "nullable|url|max:255",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "game-tf2",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "game",
+      "icon": "crosshair",
+      "name": "Team Fortress 2",
+      "author": "skyport",
+      "description": "Team Fortress 2 dedicated server (app 232250) via SteamCMD.",
+      "startup": "./srcds_run -game tf -console -port {{SERVER_PORT}} +map {{SRCDS_MAP}} +maxplayers {{MAX_PLAYERS}}",
+      "docker_images": {
+        "Source": "ghcr.io/skyportsh/games:source"
+      },
+      "features": [],
+      "config_files": "{}",
+      "config_startup": "{\"done\":\"VAC secure mode is activated\"}",
+      "config_logs": "{}",
+      "config_stop": "quit",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl tar lib32gcc-s1 lib32stdc++6\n\nmkdir -p /mnt/server/steamcmd\ncd /mnt/server/steamcmd\n# The SteamCMD bootstrap archive has no published checksum from Valve; it is fetched\n# over HTTPS with --fail, and SteamCMD then validates the game files it installs.\ncurl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz\n\n# SteamCMD often fails on its first run while self-updating or before appinfo is cached, so prime and retry.\n./steamcmd.sh +quit || true\nfor attempt in 1 2 3; do\n    if ./steamcmd.sh +@sSteamCmdForcePlatformType linux +force_install_dir /mnt/server +login anonymous +app_info_update 1 +app_update 232250 validate +quit; then\n        exit 0\n    fi\n    echo \"SteamCMD attempt ${attempt} failed.\"\n    sleep 3\ndone\nexit 1",
+      "variables": [
+        {
+          "name": "Map",
+          "description": "Initial map to load.",
+          "env_variable": "SRCDS_MAP",
+          "default_value": "cp_badlands",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|string|max:64",
+          "field_type": "text"
+        },
+        {
+          "name": "Max Players",
+          "description": "Maximum number of players.",
+          "env_variable": "MAX_PLAYERS",
+          "default_value": "24",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|integer|min:1|max:64",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "runtime-nodejs",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "runtime",
+      "icon": "terminal",
+      "name": "Node.js Generic",
+      "author": "skyport",
+      "description": "Generic Node.js runtime. Provide an entrypoint file and any deps your app needs.",
+      "startup": "/usr/local/bin/node /home/container/{{NODE_ENTRY}}",
+      "docker_images": {
+        "Node 24": "ghcr.io/skyportsh/images:nodejs_24",
+        "Node 22": "ghcr.io/skyportsh/images:nodejs_22",
+        "Node 20": "ghcr.io/skyportsh/images:nodejs_20"
+      },
+      "features": [],
+      "config_files": "{}",
+      "config_startup": "{\"done\":\"listening on\"}",
+      "config_logs": "{}",
+      "config_stop": "^C",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -eo pipefail\n\ncd /mnt/server\ncat > index.js <<'JS'\nconst port = process.env.SERVER_PORT || 3000;\nconst http = require('http');\nhttp.createServer((req, res) => {\n    res.writeHead(200, { 'Content-Type': 'text/plain' });\n    res.end('Hello from Skyport Node.js generic\\n');\n}).listen(port, '0.0.0.0', () => console.log('listening on ' + port));\nJS",
+      "variables": [
+        {
+          "name": "Entrypoint",
+          "description": "JavaScript file to execute on start.",
+          "env_variable": "NODE_ENTRY",
+          "default_value": "index.js",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|string|max:128",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "runtime-python",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "runtime",
+      "icon": "terminal",
+      "name": "Python Generic",
+      "author": "skyport",
+      "description": "Generic Python runtime. Provide a script and optional requirements.txt.",
+      "startup": "python3 /home/container/{{PY_ENTRY}}",
+      "docker_images": {
+        "Python 3.14": "ghcr.io/skyportsh/images:python_3.14",
+        "Python 3.13": "ghcr.io/skyportsh/images:python_3.13",
+        "Python 3.12": "ghcr.io/skyportsh/images:python_3.12"
+      },
+      "features": [],
+      "config_files": "{}",
+      "config_startup": "{\"done\":\"Running on\"}",
+      "config_logs": "{}",
+      "config_stop": "^C",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -eo pipefail\n\ncd /mnt/server\ncat > main.py <<'PY'\nimport os\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nclass Handler(BaseHTTPRequestHandler):\n    def do_GET(self):\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(b'Hello from Skyport Python generic\\n')\n\nport = int(os.environ.get('SERVER_PORT', '8000'))\nprint(f'Running on 0.0.0.0:{port}')\nHTTPServer(('0.0.0.0', port), Handler).serve_forever()\nPY",
+      "variables": [
+        {
+          "name": "Entrypoint",
+          "description": "Python file to execute on start.",
+          "env_variable": "PY_ENTRY",
+          "default_value": "main.py",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|string|max:128",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "voice-mumble",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "voice",
+      "icon": "mic",
+      "name": "Mumble Server",
+      "author": "skyport",
+      "description": "Mumble (mumble-server) voice chat server. Settings live in murmur.ini.",
+      "startup": "mumble-server -fg -ini murmur.ini",
+      "docker_images": {
+        "Mumble": "ghcr.io/skyportsh/images:voice_mumble"
+      },
+      "features": [],
+      "config_files": "{\"murmur.ini\":{\"parser\":\"properties\",\"find\":{\"port\":\"{{server.build.default.port}}\",\"host\":\"0.0.0.0\"}}}",
+      "config_startup": "{\"done\":\"Server listening on\"}",
+      "config_logs": "{}",
+      "config_stop": "^C",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -eo pipefail\n\ncd /mnt/server\n\nif [ -f murmur.ini ]; then\n    echo \"murmur.ini already exists; keeping it.\"\n    exit 0\nfi\n\n# An empty logfile makes mumble-server log to the console when run with -fg.\ncat > murmur.ini <<INI\ndatabase=/home/container/murmur.sqlite\nlogfile=\nhost=0.0.0.0\nport=64738\nusers=${MAX_USERS:-100}\nbandwidth=558000\nwelcometext=\"Welcome to this Mumble server, hosted with Skyport.\"\nserverpassword=\nINI\n",
+      "variables": [
+        {
+          "name": "Max Users",
+          "description": "Maximum users connected at once (written to murmur.ini on install).",
+          "env_variable": "MAX_USERS",
+          "default_value": "100",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|integer|min:1|max:10000",
+          "field_type": "text"
+        }
+      ]
+    },
+    {
+      "key": "voice-teamspeak3",
+      "version": 1,
+      "changelog": [
+        {
+          "version": 1,
+          "date": "2026-12-04",
+          "changes": [
+            "Added to the depot."
+          ]
+        }
+      ],
+      "category": "voice",
+      "icon": "headphones",
+      "name": "TeamSpeak 3 Server",
+      "author": "skyport",
+      "description": "TeamSpeak 3 server (x86_64). Starting it accepts the TeamSpeak server license; the admin token is printed on first start.",
+      "startup": "./ts3server default_voice_port={{SERVER_PORT}} query_port={{QUERY_PORT}} filetransfer_ip=0.0.0.0 filetransfer_port={{FILE_TRANSFER}} query_protocols={{QUERY_PROTOCOLS}} query_ssh_port={{QUERY_SSH}} query_http_port={{QUERY_HTTP}} license_accepted=1",
+      "docker_images": {
+        "Debian": "ghcr.io/skyportsh/images:debian"
+      },
+      "features": [],
+      "config_files": "{}",
+      "config_startup": "{\"done\":\"listening on 0.0.0.0:\"}",
+      "config_logs": "{}",
+      "config_stop": "^C",
+      "install_container": "ghcr.io/skyportsh/installers:debian",
+      "install_entrypoint": "bash",
+      "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl jq tar bzip2\n\ncd /mnt/server\n\nRELEASES=$(curl -fsSL https://teamspeak.com/versions/server.json)\nLATEST_VERSION=$(echo \"${RELEASES}\" | jq -r '.linux.x86_64.version // empty')\n\nif [ -z \"${TS_VERSION}\" ] || [ \"${TS_VERSION}\" == \"latest\" ]; then\n    TS_VERSION=\"${LATEST_VERSION}\"\nfi\n\nif [[ ! \"${TS_VERSION}\" =~ ^[0-9]+(\\.[0-9]+)+$ ]]; then\n    echo \"Could not resolve TeamSpeak version ${TS_VERSION}.\"\n    exit 1\nfi\n\nARCHIVE=\"teamspeak3-server_linux_amd64-${TS_VERSION}.tar.bz2\"\ncurl -fsSL -o \"/tmp/${ARCHIVE}\" \"https://files.teamspeak-services.com/releases/server/${TS_VERSION}/${ARCHIVE}\"\n\n# TeamSpeak publishes the SHA-256 of the current release only (versions/server.json);\n# an older, pinned version is fetched over HTTPS with --fail but has no upstream hash.\nif [ \"${TS_VERSION}\" == \"${LATEST_VERSION}\" ]; then\n    EXPECTED_SHA256=$(echo \"${RELEASES}\" | jq -r '.linux.x86_64.checksum // empty')\n    if [[ ! \"${EXPECTED_SHA256}\" =~ ^[0-9a-f]{64}$ ]] || ! echo \"${EXPECTED_SHA256}  /tmp/${ARCHIVE}\" | sha256sum -c -; then\n        echo \"Checksum verification failed for the TeamSpeak server; aborting.\"\n        exit 1\n    fi\nfi\n\ntar -xjf \"/tmp/${ARCHIVE}\" --strip-components=1\nrm -f \"/tmp/${ARCHIVE}\"\n",
+      "variables": [
+        {
+          "name": "Server Version",
+          "description": "TeamSpeak server version (e.g. 3.13.9), or \"latest\".",
+          "env_variable": "TS_VERSION",
+          "default_value": "latest",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^(latest|[0-9]+(\\.[0-9]+)+)$/",
+          "field_type": "text"
+        },
+        {
+          "name": "File Transfer Port",
+          "description": "Port for file transfers.",
+          "env_variable": "FILE_TRANSFER",
+          "default_value": "30033",
+          "user_viewable": true,
+          "user_editable": false,
+          "rules": "required|integer|between:1025,65535",
+          "field_type": "text"
+        },
+        {
+          "name": "Query Port",
+          "description": "ServerQuery raw port.",
+          "env_variable": "QUERY_PORT",
+          "default_value": "10011",
+          "user_viewable": true,
+          "user_editable": false,
+          "rules": "required|integer|between:1025,65535",
+          "field_type": "text"
+        },
+        {
+          "name": "Query SSH Port",
+          "description": "ServerQuery SSH port.",
+          "env_variable": "QUERY_SSH",
+          "default_value": "10022",
+          "user_viewable": true,
+          "user_editable": false,
+          "rules": "required|integer|between:1025,65535",
+          "field_type": "text"
+        },
+        {
+          "name": "Query HTTP Port",
+          "description": "WebQuery HTTP port.",
+          "env_variable": "QUERY_HTTP",
+          "default_value": "10080",
+          "user_viewable": true,
+          "user_editable": false,
+          "rules": "required|integer|between:1025,65535",
+          "field_type": "text"
+        },
+        {
+          "name": "Query Protocols",
+          "description": "Comma separated ServerQuery protocols (raw, ssh, http).",
+          "env_variable": "QUERY_PROTOCOLS",
+          "default_value": "raw,ssh",
+          "user_viewable": true,
+          "user_editable": true,
+          "rules": "required|regex:/^((raw|ssh|http),?)+$/",
+          "field_type": "text"
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "id": "os-alpine",
+      "image": "ghcr.io/skyportsh/images:alpine",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:alpine-20261204",
+          "digest": "sha256:a572376abcb251093ad4f11f187b3326d1708758190f5913a8b963329267ae30",
+          "built_at": "2026-12-04T19:04:19Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "chore(security): pin GitHub Actions SHAs and base image digests",
+            "Add profiles for various game runtimes and installers",
+            "chore(depot): brand fork for skyport ghcr",
+            "fix: invalid INTERNAL_IP environment value (#24)",
+            "fix multiarch builds"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "os-debian",
+      "image": "ghcr.io/skyportsh/images:debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:debian-20261204",
+          "digest": "sha256:eea4683addca6d26235ac8eb0d1735feba0cecfbe895dfe6cc275f7c4c006921",
+          "built_at": "2026-12-04T19:08:10Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "chore(security): pin GitHub Actions SHAs and base image digests",
+            "Add profiles for various game runtimes and installers",
+            "chore(depot): brand fork for skyport ghcr",
+            "Fix installers and OS build (#35)",
+            "fix: invalid INTERNAL_IP environment value (#24)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "os-debian-dev",
+      "image": "ghcr.io/skyportsh/images:debian-dev",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:debian-dev-20261204",
+          "digest": "sha256:fb0a1dcbdaa845b481cba184d48b975b0a0d3a32b661cab001ddf5d1879d232f",
+          "built_at": "2026-12-04T19:15:32Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "chore(security): pin GitHub Actions SHAs and base image digests",
+            "Add profiles for various game runtimes and installers",
+            "chore(depot): brand fork for skyport ghcr",
+            "Fix installers and OS build (#35)",
+            "fix: invalid INTERNAL_IP environment value (#24)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "installer-alpine",
+      "image": "ghcr.io/skyportsh/installers:alpine",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/installers:alpine-20261204",
+          "digest": "sha256:98f6b7dfa2e48afd948a7019831857cde42f4c111d0b44f341e10746c3051c90",
+          "built_at": "2026-12-04T19:04:08Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(oses, installers): add alpine_tini, debian_bookworm, debian_trixie and ubuntu_24.04 bases and bookworm/ubuntu installers",
+            "chore(security): pin GitHub Actions SHAs and base image digests",
+            "fix(tests): enhance install scripts with error handling and additional dependencies",
+            "Add profiles for various game runtimes and installers",
+            "chore(depot): brand fork for skyport ghcr"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "installer-debian",
+      "image": "ghcr.io/skyportsh/installers:debian",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/installers:debian-20261204",
+          "digest": "sha256:22bbc3883080014a2fcc1d01e212e9015a18e6d064816149aeadfef78192f2e0",
+          "built_at": "2026-12-04T19:06:00Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(oses, installers): add alpine_tini, debian_bookworm, debian_trixie and ubuntu_24.04 bases and bookworm/ubuntu installers",
+            "chore(security): pin GitHub Actions SHAs and base image digests",
+            "fix(tests): enhance install scripts with error handling and additional dependencies",
+            "Add profiles for various game runtimes and installers",
+            "chore(depot): brand fork for skyport ghcr"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "go-1.14",
+      "image": "ghcr.io/skyportsh/images:go_1.14",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:go_1.14-20261204",
+          "digest": "sha256:e747748ad2b7ac3a1e6cec33ba1a14b2519d78b627584d9c82783f5330fba869",
+          "built_at": "2026-12-04T19:05:24Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(eol): print upstream's end-of-life notice on EOL runtimes",
+            "chore(security): pin GitHub Actions SHAs and base image digests",
+            "Add profiles for various game runtimes and installers",
+            "chore(depot): brand fork for skyport ghcr",
+            "fix: invalid INTERNAL_IP environment value (#24)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "go-1.15",
+      "image": "ghcr.io/skyportsh/images:go_1.15",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "go-1.16",
+      "image": "ghcr.io/skyportsh/images:go_1.16",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "go-1.17",
+      "image": "ghcr.io/skyportsh/images:go_1.17",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "go-1.18",
+      "image": "ghcr.io/skyportsh/images:go_1.18",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "go-1.19",
+      "image": "ghcr.io/skyportsh/images:go_1.19",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "go-1.20",
+      "image": "ghcr.io/skyportsh/images:go_1.20",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "go-1.21",
+      "image": "ghcr.io/skyportsh/images:go_1.21",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "go-1.22",
+      "image": "ghcr.io/skyportsh/images:go_1.22",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "go-1.23",
+      "image": "ghcr.io/skyportsh/images:go_1.23",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "go-1.24",
+      "image": "ghcr.io/skyportsh/images:go_1.24",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "go-1.25",
+      "image": "ghcr.io/skyportsh/images:go_1.25",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "go-1.26",
+      "image": "ghcr.io/skyportsh/images:go_1.26",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-8",
+      "image": "ghcr.io/skyportsh/images:java_8",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:java_8-20261204",
+          "digest": "sha256:bf112510d901f599f8a1848458e24993ef1975e99e5c298163a2697e1d7d2e63",
+          "built_at": "2026-12-04T19:11:12Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(java): add Temurin 22, 23 and 24 images",
+            "fix(java): disable HotSpot Base64 intrinsics (CVE-2026-114938)",
+            "chore(security): pin GitHub Actions SHAs and base image digests",
+            "Add profiles for various game runtimes and installers",
+            "chore(depot): brand fork for skyport ghcr"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "java-11",
+      "image": "ghcr.io/skyportsh/images:java_11",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-16",
+      "image": "ghcr.io/skyportsh/images:java_16",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-17",
+      "image": "ghcr.io/skyportsh/images:java_17",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-18",
+      "image": "ghcr.io/skyportsh/images:java_18",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-19",
+      "image": "ghcr.io/skyportsh/images:java_19",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-21",
+      "image": "ghcr.io/skyportsh/images:java_21",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-22",
+      "image": "ghcr.io/skyportsh/images:java_22",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-23",
+      "image": "ghcr.io/skyportsh/images:java_23",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-24",
+      "image": "ghcr.io/skyportsh/images:java_24",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-25",
+      "image": "ghcr.io/skyportsh/images:java_25",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:java_25-20261204",
+          "digest": "sha256:0d5e2c732726dc364d97b1c71743328cf8fab3db03ddb9dc64798ca4d3d091bb",
+          "built_at": "2026-12-04T19:12:17Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(java): add Temurin 22, 23 and 24 images",
+            "fix(java): disable HotSpot Base64 intrinsics (CVE-2026-114938)",
+            "chore(security): pin GitHub Actions SHAs and base image digests",
+            "Add profiles for various game runtimes and installers",
+            "chore(depot): brand fork for skyport ghcr"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "java-8-jre",
+      "image": "ghcr.io/skyportsh/images:java_8_jre",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-11-jre",
+      "image": "ghcr.io/skyportsh/images:java_11_jre",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-17-jre",
+      "image": "ghcr.io/skyportsh/images:java_17_jre",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-21-jre",
+      "image": "ghcr.io/skyportsh/images:java_21_jre",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-25-jre",
+      "image": "ghcr.io/skyportsh/images:java_25_jre",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-8j9",
+      "image": "ghcr.io/skyportsh/images:java_8j9",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-11j9",
+      "image": "ghcr.io/skyportsh/images:java_11j9",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-16j9",
+      "image": "ghcr.io/skyportsh/images:java_16j9",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-17j9",
+      "image": "ghcr.io/skyportsh/images:java_17j9",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-18j9",
+      "image": "ghcr.io/skyportsh/images:java_18j9",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "java-19j9",
+      "image": "ghcr.io/skyportsh/images:java_19j9",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-12",
+      "image": "ghcr.io/skyportsh/images:nodejs_12",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:nodejs_12-20261204",
+          "digest": "sha256:f36e93014b5041b3ec053ee42dda8592ab71b1c60756b5b738f2376909d4af50",
+          "built_at": "2026-12-04T19:06:56Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(eol): print upstream's end-of-life notice on EOL runtimes",
+            "chore(security): pin GitHub Actions SHAs and base image digests",
+            "Add profiles for various game runtimes and installers",
+            "chore(depot): brand fork for skyport ghcr",
+            "Adds Java 21 and Node.js 20 LTS images (#48)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nodejs-14",
+      "image": "ghcr.io/skyportsh/images:nodejs_14",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-15",
+      "image": "ghcr.io/skyportsh/images:nodejs_15",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-16",
+      "image": "ghcr.io/skyportsh/images:nodejs_16",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-17",
+      "image": "ghcr.io/skyportsh/images:nodejs_17",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-18",
+      "image": "ghcr.io/skyportsh/images:nodejs_18",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-20",
+      "image": "ghcr.io/skyportsh/images:nodejs_20",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-22",
+      "image": "ghcr.io/skyportsh/images:nodejs_22",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-24",
+      "image": "ghcr.io/skyportsh/images:nodejs_24",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "python-3.7",
+      "image": "ghcr.io/skyportsh/images:python_3.7",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:python_3.7-20261204",
+          "digest": "sha256:563c0b3f2011914cd75bbc3fc0b652f901f6746f9558c37900e6c8175f5a7fa1",
+          "built_at": "2026-12-04T19:06:09Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(eol): print upstream's end-of-life notice on EOL runtimes",
+            "chore(security): pin GitHub Actions SHAs and base image digests",
+            "Add profiles for various game runtimes and installers",
+            "chore(depot): brand fork for skyport ghcr",
+            "Add Python 3.11 (#32)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "python-3.8",
+      "image": "ghcr.io/skyportsh/images:python_3.8",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "python-3.9",
+      "image": "ghcr.io/skyportsh/images:python_3.9",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "python-3.10",
+      "image": "ghcr.io/skyportsh/images:python_3.10",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "python-3.11",
+      "image": "ghcr.io/skyportsh/images:python_3.11",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "python-3.12",
+      "image": "ghcr.io/skyportsh/images:python_3.12",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "python-3.13",
+      "image": "ghcr.io/skyportsh/images:python_3.13",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "python-3.14",
+      "image": "ghcr.io/skyportsh/images:python_3.14",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "game-rust",
+      "image": "ghcr.io/skyportsh/games:rust",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/games:rust-20261204",
+          "digest": "sha256:658a57d7733255304a1e3aabab37625f32b4bb13b15f97fbf6f7e9145c82f4fc",
+          "built_at": "2026-12-04T19:09:14Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "chore(security): pin GitHub Actions SHAs and base image digests",
+            "Add profiles for various game runtimes and installers",
+            "chore(depot): brand fork for skyport ghcr",
+            "rust: add support for Carbon, a rust modding framework (#43)",
+            "rust: respect `AUTO_UPDATE` (#42)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "game-source",
+      "image": "ghcr.io/skyportsh/games:source",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/games:source-20261204",
+          "digest": "sha256:506c1cec794b14a15cffe9de46af4c1576ce132599931feb2f8b0fa62c8ca173",
+          "built_at": "2026-12-04T19:07:23Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "chore(security): pin GitHub Actions SHAs and base image digests",
+            "fix(source): disable ONLCR in PTY wrapper to preserve LF line endings",
+            "fix(entrypoint): improve output handling for non-TTY environments using 'script'",
+            "Add profiles for various game runtimes and installers",
+            "chore(depot): brand fork for skyport ghcr"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "game-hytale",
+      "image": "ghcr.io/skyportsh/games:hytale",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/games:hytale-20261204",
+          "digest": "sha256:32ea35ebb35cdba51eda0101cabae22bc80054edbd67287165d5b03545a5fc85",
+          "built_at": "2026-12-04T19:12:40Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(hytale): support HYTALE_NO_GSP_AUTH",
+            "chore(security): pin GitHub Actions SHAs and base image digests",
+            "Add profiles for various game runtimes and installers",
+            "chore(images): rename yolks image namespace",
+            "chore(depot): brand fork for skyport ghcr"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "os-debian-trixie",
+      "image": "ghcr.io/skyportsh/images:debian_trixie",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "os-alpine-tini",
+      "image": "ghcr.io/skyportsh/images:alpine_tini",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:alpine_tini-20261204",
+          "digest": "sha256:46831abf2a98ff24cbddfc7076be171f4fbd36871c63de5d62378b3ca47db72c",
+          "built_at": "2026-12-04T19:04:20Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(oses, installers): add alpine_tini, debian_bookworm, debian_trixie and ubuntu_24.04 bases and bookworm/ubuntu installers"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "os-debian-bookworm",
+      "image": "ghcr.io/skyportsh/images:debian_bookworm",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:debian_bookworm-20261204",
+          "digest": "sha256:177eb4cc86f542b2a9298248be872b2b1a24b6fe4212af880cbe622e0f5d1204",
+          "built_at": "2026-12-04T19:13:18Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(oses, installers): add alpine_tini, debian_bookworm, debian_trixie and ubuntu_24.04 bases and bookworm/ubuntu installers"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "os-ubuntu-24.04",
+      "image": "ghcr.io/skyportsh/images:ubuntu_24.04",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "installer-debian-bookworm",
+      "image": "ghcr.io/skyportsh/installers:debian_bookworm",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/installers:debian_bookworm-20261204",
+          "digest": "sha256:2e5540739fab6050e7e1b26671f1a6a45d341e2b2fe8e0e096c96a2bfb54673b",
+          "built_at": "2026-12-04T19:06:25Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(oses, installers): add alpine_tini, debian_bookworm, debian_trixie and ubuntu_24.04 bases and bookworm/ubuntu installers",
+            "chore(security): pin GitHub Actions SHAs and base image digests",
+            "fix(tests): enhance install scripts with error handling and additional dependencies",
+            "Add profiles for various game runtimes and installers",
+            "chore(depot): brand fork for skyport ghcr"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "installer-ubuntu",
+      "image": "ghcr.io/skyportsh/installers:ubuntu",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "steamcmd-debian",
+      "image": "ghcr.io/skyportsh/steamcmd:debian",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/steamcmd:debian-20261204",
+          "digest": "sha256:d78bb31e3ea668a7556d9f0201bbedc6712649780eebf00726fca9e155c1dd54",
+          "built_at": "2026-12-04T19:05:52Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(steamcmd): add the steamcmd images (debian, ubuntu, ubuntu_24.04, dotnet, sniper, proton) under ghcr.io/skyportsh/steamcmd"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "steamcmd-ubuntu",
+      "image": "ghcr.io/skyportsh/steamcmd:ubuntu",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "steamcmd-ubuntu-24.04",
+      "image": "ghcr.io/skyportsh/steamcmd:ubuntu_24.04",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "steamcmd-dotnet",
+      "image": "ghcr.io/skyportsh/steamcmd:dotnet",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "steamcmd-sniper",
+      "image": "ghcr.io/skyportsh/steamcmd:sniper",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "steamcmd-proton",
+      "image": "ghcr.io/skyportsh/steamcmd:proton",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "voice-mumble",
+      "image": "ghcr.io/skyportsh/images:voice_mumble",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:voice_mumble-20261204",
+          "digest": "sha256:debea233c18c5414449e67fe4f1c331154a7286fcb2baf0303a9b148b951eeb5",
+          "built_at": "2026-12-04T19:10:52Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(voice): add a Mumble server image (images:voice_mumble)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bun-latest",
+      "image": "ghcr.io/skyportsh/images:bun_latest",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:bun_latest-20261204",
+          "digest": "sha256:62466765b235ea9e13823f72bcfd00262cc099aa7c5ab5089b0344ea85bf0aa2",
+          "built_at": "2026-12-04T19:12:43Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bun-canary",
+      "image": "ghcr.io/skyportsh/images:bun_canary",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "dart-2.17",
+      "image": "ghcr.io/skyportsh/images:dart_2.17",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:dart_2.17-20261204",
+          "digest": "sha256:e2dc29d760881bf78e86bf5535645479e580c1be37b5800722954a5b6682ff84",
+          "built_at": "2026-12-04T19:05:34Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "fix: first CI run of the ported images",
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dart-2.18",
+      "image": "ghcr.io/skyportsh/images:dart_2.18",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "dart-2.19",
+      "image": "ghcr.io/skyportsh/images:dart_2.19",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "dart-3.3",
+      "image": "ghcr.io/skyportsh/images:dart_3.3",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "dart-stable",
+      "image": "ghcr.io/skyportsh/images:dart_stable",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "dotnet-2.1",
+      "image": "ghcr.io/skyportsh/images:dotnet_2.1",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:dotnet_2.1-20261204",
+          "digest": "sha256:73819965c575137c331464e4813f6bb1de944da1beb38491ddb0aa49275cd30d",
+          "built_at": "2026-12-04T19:16:18Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "fix: first CI run of the ported images",
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dotnet-3.1",
+      "image": "ghcr.io/skyportsh/images:dotnet_3.1",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:dotnet_3.1-20261204",
+          "digest": "sha256:7b8f9a166b757efcbb33bda417f96e223cf757f8b7ee3c13b21946faaade99c8",
+          "built_at": "2026-12-04T19:19:39Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "fix: first CI run of the ported images",
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dotnet-5",
+      "image": "ghcr.io/skyportsh/images:dotnet_5",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:dotnet_5-20261204",
+          "digest": "sha256:15d1bc87a36ca7477a710593329e6b321d1312d7f70518322c84d97b403c4865",
+          "built_at": "2026-12-04T19:22:49Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "fix: first CI run of the ported images",
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dotnet-6",
+      "image": "ghcr.io/skyportsh/images:dotnet_6",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:dotnet_6-20261204",
+          "digest": "sha256:8032856edfdf35ea3a4fa85c09b01bd3647f227877fbde56974c37834b6155e8",
+          "built_at": "2026-12-04T19:26:32Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "fix: first CI run of the ported images",
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dotnet-7",
+      "image": "ghcr.io/skyportsh/images:dotnet_7",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:dotnet_7-20261204",
+          "digest": "sha256:579eab95f8692de7c66a1c582a5bbf2d8c72acd8fe85da36e3211849867f361a",
+          "built_at": "2026-12-04T19:30:32Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "fix: first CI run of the ported images",
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dotnet-8",
+      "image": "ghcr.io/skyportsh/images:dotnet_8",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:dotnet_8-20261204",
+          "digest": "sha256:d2d4c1078ee1c1e9dac8205296017a3ea7f5e5574e783d0b168185c28e04d166",
+          "built_at": "2026-12-04T19:34:41Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "fix: first CI run of the ported images",
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dotnet-9",
+      "image": "ghcr.io/skyportsh/images:dotnet_9",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:dotnet_9-20261204",
+          "digest": "sha256:202d4a49fafce7c3dbe9a13bdfee223c8e16dd5958cbb979ee1a5d0fb82dc659",
+          "built_at": "2026-12-04T19:38:41Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "fix: first CI run of the ported images",
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dotnet-10",
+      "image": "ghcr.io/skyportsh/images:dotnet_10",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:dotnet_10-20261204",
+          "digest": "sha256:851f0f495c519d4a6f6b71e89077d911fd563b62683910b47f6e71bc19b473b1",
+          "built_at": "2026-12-04T19:42:48Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "fix: first CI run of the ported images",
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "elixir-1.12",
+      "image": "ghcr.io/skyportsh/images:elixir_1.12",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:elixir_1.12-20261204",
+          "digest": "sha256:91c2005db9d9d39d9525e30a2d3491e2dcde77b8be14ecbfeb92e0b5523c11f2",
+          "built_at": "2026-12-04T19:09:18Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "elixir-1.13",
+      "image": "ghcr.io/skyportsh/images:elixir_1.13",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "elixir-1.14",
+      "image": "ghcr.io/skyportsh/images:elixir_1.14",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "elixir-1.15",
+      "image": "ghcr.io/skyportsh/images:elixir_1.15",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "elixir-latest",
+      "image": "ghcr.io/skyportsh/images:elixir_latest",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "erlang-22",
+      "image": "ghcr.io/skyportsh/images:erlang_22",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:erlang_22-20261204",
+          "digest": "sha256:dfb224afb6b676f5127685118dcf7e5c325beb826591ebbb05df687a4a7cb851",
+          "built_at": "2026-12-04T19:07:38Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "erlang-23",
+      "image": "ghcr.io/skyportsh/images:erlang_23",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "erlang-24",
+      "image": "ghcr.io/skyportsh/images:erlang_24",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "erlang-25",
+      "image": "ghcr.io/skyportsh/images:erlang_25",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "erlang-26",
+      "image": "ghcr.io/skyportsh/images:erlang_26",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "mono-latest",
+      "image": "ghcr.io/skyportsh/images:mono_latest",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:mono_latest-20261204",
+          "digest": "sha256:3b99f8383969a4fe463af66d026b9e087604101fd1282dad23d5c699589abf7f",
+          "built_at": "2026-12-04T19:51:25Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rust-1.31",
+      "image": "ghcr.io/skyportsh/images:rust_1.31",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:rust_1.31-20261204",
+          "digest": "sha256:569f646025df1036c7d4d07daa458e52cce2b04a4bc41c15a6e8943a7ba3aa7c",
+          "built_at": "2026-12-04T19:20:11Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rust-1.56",
+      "image": "ghcr.io/skyportsh/images:rust_1.56",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:rust_1.56-20261204",
+          "digest": "sha256:b57ec8616ed4e1d000e05e398f88aa989dcc101f6b8f425395e51de4443c8ab8",
+          "built_at": "2026-12-04T19:32:15Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rust-1.60",
+      "image": "ghcr.io/skyportsh/images:rust_1.60",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:rust_1.60-20261204",
+          "digest": "sha256:667f4d548afb4d7906ee8d7b3ad56d35216086788be9b57759282ef5f8ca4634",
+          "built_at": "2026-12-04T19:44:12Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rust-latest",
+      "image": "ghcr.io/skyportsh/images:rust_latest",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:rust_latest-20261204",
+          "digest": "sha256:ece25b4629684dd203d5047d49970410003914e0ccc9dcfaaed40eb39641fc0d",
+          "built_at": "2026-12-04T19:56:09Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "box64",
+      "image": "ghcr.io/skyportsh/images:box64",
+      "platforms": [
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:box64-20261204",
+          "digest": "sha256:b1c43158d98249f3321bd07f45691a5005b7162502b3731a2a8dd9e0fbe52069",
+          "built_at": "2026-12-04T19:53:17Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(runtimes): add bun, dart, dotnet, elixir, erlang, mono, rust and box64 images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nodejs-debian-12",
+      "image": "ghcr.io/skyportsh/images:nodejs_12_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:nodejs_12_debian-20261204",
+          "digest": "sha256:ba4e2dc2b37d8469edb672210ea95383b5b372b027ea26eee7f6f30f86f2c6af",
+          "built_at": "2026-12-04T19:15:31Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "fix: TypeScript 5 on Node 19, check Proton's bundled wine",
+            "fix: first CI run of the ported images",
+            "feat(runtimes): add Debian-based nodejs and python images (*_debian tags)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nodejs-debian-14",
+      "image": "ghcr.io/skyportsh/images:nodejs_14_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-debian-16",
+      "image": "ghcr.io/skyportsh/images:nodejs_16_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-debian-17",
+      "image": "ghcr.io/skyportsh/images:nodejs_17_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-debian-18",
+      "image": "ghcr.io/skyportsh/images:nodejs_18_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-debian-19",
+      "image": "ghcr.io/skyportsh/images:nodejs_19_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-debian-20",
+      "image": "ghcr.io/skyportsh/images:nodejs_20_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-debian-21",
+      "image": "ghcr.io/skyportsh/images:nodejs_21_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-debian-22",
+      "image": "ghcr.io/skyportsh/images:nodejs_22_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-debian-23",
+      "image": "ghcr.io/skyportsh/images:nodejs_23_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-debian-24",
+      "image": "ghcr.io/skyportsh/images:nodejs_24_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "nodejs-debian-25",
+      "image": "ghcr.io/skyportsh/images:nodejs_25_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "python-debian-2.7",
+      "image": "ghcr.io/skyportsh/images:python_2.7_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:python_2.7_debian-20261204",
+          "digest": "sha256:f42fe7fa869fade7a37a5542f966d20c97d9e4b9e6edf134e21b0c619eed1db7",
+          "built_at": "2026-12-04T19:16:32Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(runtimes): add Debian-based nodejs and python images (*_debian tags)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "python-debian-3.7",
+      "image": "ghcr.io/skyportsh/images:python_3.7_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "python-debian-3.8",
+      "image": "ghcr.io/skyportsh/images:python_3.8_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "python-debian-3.9",
+      "image": "ghcr.io/skyportsh/images:python_3.9_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "python-debian-3.10",
+      "image": "ghcr.io/skyportsh/images:python_3.10_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "python-debian-3.11",
+      "image": "ghcr.io/skyportsh/images:python_3.11_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "python-debian-3.12",
+      "image": "ghcr.io/skyportsh/images:python_3.12_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "python-debian-3.13",
+      "image": "ghcr.io/skyportsh/images:python_3.13_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "python-debian-3.14",
+      "image": "ghcr.io/skyportsh/images:python_3.14_debian",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "mariadb-10.6",
+      "image": "ghcr.io/skyportsh/images:mariadb_10.6",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:mariadb_10.6-20261204",
+          "digest": "sha256:ad6094715a91acd3b5058303a0b0b0f3c17668e69fe1f311b8f21708c43c7ee4",
+          "built_at": "2026-12-04T19:11:55Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(databases): add mariadb, mongodb, postgres and redis images running as the container user"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mariadb-10.11",
+      "image": "ghcr.io/skyportsh/images:mariadb_10.11",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "mariadb-11.4",
+      "image": "ghcr.io/skyportsh/images:mariadb_11.4",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "mariadb-11.6",
+      "image": "ghcr.io/skyportsh/images:mariadb_11.6",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "mariadb-11.8",
+      "image": "ghcr.io/skyportsh/images:mariadb_11.8",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "mongodb-7",
+      "image": "ghcr.io/skyportsh/images:mongodb_7",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:mongodb_7-20261204",
+          "digest": "sha256:c32246b373c32be726fa68b662ec412e91a4478b8c975ab69c756fbd9098be76",
+          "built_at": "2026-12-04T19:09:16Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(databases): add mariadb, mongodb, postgres and redis images running as the container user"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mongodb-8",
+      "image": "ghcr.io/skyportsh/images:mongodb_8",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "postgres-13",
+      "image": "ghcr.io/skyportsh/images:postgres_13",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:postgres_13-20261204",
+          "digest": "sha256:8ba14fe0d01d6ff4b60363e9e519dc3e74abaccb3e026fa1c6d6df27449a2aac",
+          "built_at": "2026-12-04T19:10:09Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(databases): add mariadb, mongodb, postgres and redis images running as the container user"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "postgres-14",
+      "image": "ghcr.io/skyportsh/images:postgres_14",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "postgres-15",
+      "image": "ghcr.io/skyportsh/images:postgres_15",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "postgres-16",
+      "image": "ghcr.io/skyportsh/images:postgres_16",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "postgres-17",
+      "image": "ghcr.io/skyportsh/images:postgres_17",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "postgres-18",
+      "image": "ghcr.io/skyportsh/images:postgres_18",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "redis-5",
+      "image": "ghcr.io/skyportsh/images:redis_5",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:redis_5-20261204",
+          "digest": "sha256:78f45107cb8aae9507bb6f24542c702437c7273719c58455a5d5a7803647fe6e",
+          "built_at": "2026-12-04T19:08:13Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(databases): add mariadb, mongodb, postgres and redis images running as the container user"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "redis-6",
+      "image": "ghcr.io/skyportsh/images:redis_6",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "redis-7",
+      "image": "ghcr.io/skyportsh/images:redis_7",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "redis-8",
+      "image": "ghcr.io/skyportsh/images:redis_8",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "game-altv",
+      "image": "ghcr.io/skyportsh/games:altv",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/games:altv-20261204",
+          "digest": "sha256:367de1213518e0ebdaae4668a98c77f6bb736e2aa0de4a58adb35b1c334d3772",
+          "built_at": "2026-12-04T19:10:50Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(games): add altv, arma3, conan_exiles, dayz, minetest, mohaa, mta, samp, source_bookworm and valheim"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "game-arma3",
+      "image": "ghcr.io/skyportsh/games:arma3",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/games:arma3-20261204",
+          "digest": "sha256:d8b5a2da4eb8163662d4eb720a4dd2074b2150812474d0b653eeac8d7465af83",
+          "built_at": "2026-12-04T19:04:45Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(games): add altv, arma3, conan_exiles, dayz, minetest, mohaa, mta, samp, source_bookworm and valheim"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "game-conan_exiles",
+      "image": "ghcr.io/skyportsh/games:conan_exiles",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/games:conan_exiles-20261204",
+          "digest": "sha256:38de91beda6457ba31c24c5a5b0334ed5aa3113a57c249daf8dc19b61593341e",
+          "built_at": "2026-12-04T19:08:07Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(games): add altv, arma3, conan_exiles, dayz, minetest, mohaa, mta, samp, source_bookworm and valheim"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "game-dayz",
+      "image": "ghcr.io/skyportsh/games:dayz",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "game-minetest",
+      "image": "ghcr.io/skyportsh/games:minetest",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "game-mohaa",
+      "image": "ghcr.io/skyportsh/games:mohaa",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/games:mohaa-20261204",
+          "digest": "sha256:d494306feea5fb4567d2f784f1781133830c55cbd3535309d829de15c8b58713",
+          "built_at": "2026-12-04T19:53:45Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(games): add altv, arma3, conan_exiles, dayz, minetest, mohaa, mta, samp, source_bookworm and valheim"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "game-mta",
+      "image": "ghcr.io/skyportsh/games:mta",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "game-samp",
+      "image": "ghcr.io/skyportsh/games:samp",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "game-source_bookworm",
+      "image": "ghcr.io/skyportsh/games:source_bookworm",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "game-valheim",
+      "image": "ghcr.io/skyportsh/games:valheim",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "wine-latest",
+      "image": "ghcr.io/skyportsh/images:wine_latest",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:wine_latest-20261204",
+          "digest": "sha256:bb80c6ebb3e9548083e8ea411c2df9888db64508fd354ea18d0736470db6bd36",
+          "built_at": "2026-12-04T20:02:42Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(wine, bots, apps): add wine, bot and Uptime Kuma images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wine-devel",
+      "image": "ghcr.io/skyportsh/images:wine_devel",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:wine_devel-20261204",
+          "digest": "sha256:ea5f81cd158ac2a696ec66f8d6bbb47d3ae2030f431a3315f0d9e57cc19e76f8",
+          "built_at": "2026-12-04T20:09:39Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(wine, bots, apps): add wine, bot and Uptime Kuma images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wine-staging",
+      "image": "ghcr.io/skyportsh/images:wine_staging",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:wine_staging-20261204",
+          "digest": "sha256:a188380034f1f9196d0b8c013cec4f2c3de2a7c805e99c86a1e493cab4816845",
+          "built_at": "2026-12-04T20:16:48Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(wine, bots, apps): add wine, bot and Uptime Kuma images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bot-bastion",
+      "image": "ghcr.io/skyportsh/images:bot_bastion",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/images:bot_bastion-20261204",
+          "digest": "sha256:e7da110d3f9ac53a86fbde20091f4bfd442729112f905233811f78db02582a87",
+          "built_at": "2026-12-04T19:13:28Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(wine, bots, apps): add wine, bot and Uptime Kuma images"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bot-parkertron",
+      "image": "ghcr.io/skyportsh/images:bot_parkertron",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "bot-red",
+      "image": "ghcr.io/skyportsh/images:bot_red",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "bot-sinusbot",
+      "image": "ghcr.io/skyportsh/images:bot_sinusbot",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": []
+    },
+    {
+      "id": "app-uptimekuma",
+      "image": "ghcr.io/skyportsh/apps:uptimekuma",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "builds": [
+        {
+          "tag": "ghcr.io/skyportsh/apps:uptimekuma-20261204",
+          "digest": "sha256:a3ba0719947424b5981d45a9cf698a8fe50280e710244a44d87018dc386941a7",
+          "built_at": "2026-12-04T19:05:33Z",
+          "commit": "c4a94024407e85cea0cf2e1b40b37797aa400222",
+          "changes": [
+            "feat(wine, bots, apps): add wine, bot and Uptime Kuma images"
+          ]
+        }
+      ]
+    }
+  ]
+}
