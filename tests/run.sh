@@ -16,6 +16,7 @@
 #
 # Environment: DEPOT_TEST_NETWORK=0 disables the tests that need internet access.
 #              DEPOT_TAG_SUFFIX=20261121 adds an immutable <tag>-<suffix> tag with --publish.
+#              DEPOT_BUILD_RECORDS=dir writes a record of each published build there (depot index).
 #              DEPOT_CACHE=gha uses the GitHub Actions build cache (CI only).
 #              DEPOT_TEST_E2E=1 adds the end-to-end tests (real Minecraft server, steamcmd).
 #
@@ -233,10 +234,34 @@ publish_image() { # id
 		while IFS= read -r line; do args+=("$line"); done < <(cache_args "$id" "$plat")
 	done
 
+	local metadata=""
+	[ -n "${DEPOT_BUILD_RECORDS:-}" ] && metadata="$(mktemp)"
+
 	with_qemu_retry docker buildx build --platform "$platforms" --push \
 		--pull --provenance=false \
+		${metadata:+--metadata-file "$metadata"} \
 		${args[@]+"${args[@]}"} "${tags[@]}" \
-		-f "$(m_dockerfile "$id")" "$(m_context "$id")"
+		-f "$(m_dockerfile "$id")" "$(m_context "$id")" || return 1
+
+	[ -n "$metadata" ] && write_build_record "$id" "$metadata"
+	return 0
+}
+
+# Records a published build for scripts/build-index.py: the image's tag, digest and commit.
+write_build_record() { # id metadata-file
+	local id="$1" metadata="$2" digest tag
+	digest="$(sed -n 's/.*"containerimage.digest": *"\(sha256:[0-9a-f]*\)".*/\1/p' "$metadata" | head -n 1)"
+	rm -f "$metadata"
+	if [ -z "$digest" ]; then
+		echo "warning: no digest for $id, its build is left out of the depot index" >&2
+		return 0
+	fi
+	tag="$(m_image "$id")"
+	[ -n "${DEPOT_TAG_SUFFIX:-}" ] && tag="${tag}-${DEPOT_TAG_SUFFIX}"
+	mkdir -p "$DEPOT_BUILD_RECORDS"
+	printf '{"id":"%s","tag":"%s","digest":"%s","built_at":"%s","commit":"%s"}\n' \
+		"$id" "$tag" "$digest" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(git rev-parse HEAD 2>/dev/null)" \
+		>"$DEPOT_BUILD_RECORDS/$id.json"
 }
 
 

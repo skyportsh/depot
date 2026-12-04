@@ -1,0 +1,112 @@
+{
+    "key": "game-ark",
+    "version": 1,
+    "changelog": [
+        {
+            "version": 1,
+            "date": "2026-12-04",
+            "changes": [
+                "Added to the depot."
+            ]
+        }
+    ],
+    "category": "game",
+    "icon": "bone",
+    "name": "ARK: Survival Evolved",
+    "author": "skyport",
+    "description": "ARK: Survival Evolved dedicated server (app 376030) via SteamCMD. Save with the RCON command saveworld before stopping.",
+    "startup": "./ShooterGame/Binaries/Linux/ShooterGameServer {{SERVER_MAP}}?listen?SessionName=\"{{SESSION_NAME}}\"?ServerPassword={{ARK_PASSWORD}}?ServerAdminPassword={{ARK_ADMIN_PASSWORD}}?Port={{SERVER_PORT}}?RCONPort={{RCON_PORT}}?QueryPort={{QUERY_PORT}}?RCONEnabled=True?MaxPlayers={{MAX_PLAYERS}} -server -log {{ARGS}}",
+    "docker_images": {
+        "Source": "ghcr.io/skyportsh/games:source"
+    },
+    "features": [],
+    "config_files": "{}",
+    "config_startup": "{\"done\":\"Server has completed startup and is now advertising for join\"}",
+    "config_logs": "{}",
+    "config_stop": "^C",
+    "install_container": "ghcr.io/skyportsh/installers:debian",
+    "install_entrypoint": "bash",
+    "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl tar lib32gcc-s1 lib32stdc++6\n\nmkdir -p /mnt/server/steamcmd /mnt/server/steamapps\ncd /mnt/server/steamcmd\n# The SteamCMD bootstrap archive has no published checksum from Valve; it is fetched\n# over HTTPS with --fail, and SteamCMD then validates the game files it installs.\ncurl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz\n\n# SteamCMD often fails on its first run while self-updating or before appinfo is cached, so prime and retry.\n./steamcmd.sh +quit || true\ninstalled=0\nfor attempt in 1 2 3; do\n    if ./steamcmd.sh +@sSteamCmdForcePlatformType linux +force_install_dir /mnt/server +login anonymous +app_info_update 1 +app_update 376030 validate +quit; then\n        installed=1\n        break\n    fi\n    echo \"SteamCMD attempt ${attempt} failed.\"\n    sleep 3\ndone\n\nif [ \"${installed}\" != \"1\" ]; then\n    exit 1\nfi\n\n# Dedicated servers load the Steam client library from ~/.steam/sdk{32,64}; HOME is /mnt/server at runtime.\nmkdir -p /mnt/server/.steam/sdk32 /mnt/server/.steam/sdk64\ncp -v linux32/steamclient.so /mnt/server/.steam/sdk32/steamclient.so\ncp -v linux64/steamclient.so /mnt/server/.steam/sdk64/steamclient.so\n",
+    "variables": [
+        {
+            "name": "Server Password",
+            "description": "Password players need to join. Leave empty for a public server.",
+            "env_variable": "ARK_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|alpha_dash|between:1,100",
+            "field_type": "text"
+        },
+        {
+            "name": "Admin Password",
+            "description": "Password for admin commands and RCON.",
+            "env_variable": "ARK_ADMIN_PASSWORD",
+            "default_value": "PleaseChangeMe",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|alpha_dash|between:6,100",
+            "field_type": "text"
+        },
+        {
+            "name": "Map",
+            "description": "Map to load (TheIsland, TheCenter, Ragnarok, ...).",
+            "env_variable": "SERVER_MAP",
+            "default_value": "TheIsland",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|alpha_dash|max:32",
+            "field_type": "text"
+        },
+        {
+            "name": "Session Name",
+            "description": "Server name shown in the server browser.",
+            "env_variable": "SESSION_NAME",
+            "default_value": "A Skyport Hosted ARK Server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:128",
+            "field_type": "text"
+        },
+        {
+            "name": "Max Players",
+            "description": "Maximum players allowed online at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|min:1|max:200",
+            "field_type": "text"
+        },
+        {
+            "name": "RCON Port",
+            "description": "Port the RCON listener binds to.",
+            "env_variable": "RCON_PORT",
+            "default_value": "27020",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|min:1024|max:65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Query Port",
+            "description": "Steam query port.",
+            "env_variable": "QUERY_PORT",
+            "default_value": "27015",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|min:1024|max:65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Extra Arguments",
+            "description": "Extra command line arguments. -NoBattlEye disables BattlEye.",
+            "env_variable": "ARGS",
+            "default_value": "-NoBattlEye",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255",
+            "field_type": "text"
+        }
+    ]
+}

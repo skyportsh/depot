@@ -1,0 +1,64 @@
+{
+    "key": "minecraft-velocity",
+    "version": 1,
+    "changelog": [
+        {
+            "version": 1,
+            "date": "2026-12-04",
+            "changes": [
+                "Added to the depot."
+            ]
+        }
+    ],
+    "category": "minecraft",
+    "icon": "network",
+    "name": "Minecraft: Velocity",
+    "author": "skyport",
+    "description": "Modern, high-performance Minecraft proxy from PaperMC. Configure backends in velocity.toml.",
+    "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -XX:+UseG1GC -XX:G1HeapRegionSize=4M -XX:+UnlockExperimentalVMOptions -XX:+ParallelRefProcEnabled -XX:MaxInlineLevel=15 -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}} --port {{SERVER_PORT}}",
+    "docker_images": {
+        "Java 25": "ghcr.io/skyportsh/images:java_25",
+        "Java 21": "ghcr.io/skyportsh/images:java_21",
+        "Java 17": "ghcr.io/skyportsh/images:java_17"
+    },
+    "features": [],
+    "config_files": "{}",
+    "config_startup": "{\"done\":\"Done (\"}",
+    "config_logs": "{}",
+    "config_stop": "shutdown",
+    "install_container": "ghcr.io/skyportsh/installers:debian",
+    "install_entrypoint": "bash",
+    "install_script": "#!/bin/bash\nset -euo pipefail\n\napt update\napt install -y curl jq\n\ncd /mnt/server\n\nAPI=\"https://fill.papermc.io/v3/projects/velocity\"\nVELOCITY_VERSION=\"${VELOCITY_VERSION:-latest}\"\nBUILD_NUMBER=\"${BUILD_NUMBER:-latest}\"\n\nif [ \"${VELOCITY_VERSION}\" == \"latest\" ]; then\n    # Newest version that is not a snapshot.\n    VELOCITY_VERSION=$(curl -fsSL \"${API}\" | jq -r '[.versions[][] | select(test(\"SNAPSHOT\") | not)] | .[0]')\nfi\n\nif [ \"${BUILD_NUMBER}\" == \"latest\" ]; then\n    # Newest stable build, or the newest build for versions without one.\n    BUILD_JSON=$(curl -fsSL \"${API}/versions/${VELOCITY_VERSION}/builds\" | jq -c 'map(select(.channel == \"STABLE\"))[0] // .[0]')\nelse\n    BUILD_JSON=$(curl -fsSL \"${API}/versions/${VELOCITY_VERSION}/builds/${BUILD_NUMBER}\")\nfi\n\nDOWNLOAD_URL=$(echo \"${BUILD_JSON}\" | jq -r '.downloads[\"server:default\"].url // empty')\nEXPECTED_SHA256=$(echo \"${BUILD_JSON}\" | jq -r '.downloads[\"server:default\"].checksums.sha256 // empty')\n\nif [ -z \"${DOWNLOAD_URL}\" ]; then\n    echo \"Could not resolve a Velocity download for version ${VELOCITY_VERSION} (build ${BUILD_NUMBER}).\"\n    exit 1\nfi\n\necho \"Installing Velocity ${VELOCITY_VERSION}.\"\ncurl -fsSL -o \"${SERVER_JARFILE}\" \"${DOWNLOAD_URL}\"\necho \"${EXPECTED_SHA256}  ${SERVER_JARFILE}\" | sha256sum -c -",
+    "variables": [
+        {
+            "name": "Server Jar File",
+            "description": "Filename the Velocity jar is saved to.",
+            "env_variable": "SERVER_JARFILE",
+            "default_value": "velocity.jar",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Velocity Version",
+            "description": "Velocity version, or \"latest\". Velocity 4 requires Java 25.",
+            "env_variable": "VELOCITY_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^[\\w.+-]+$/|max:32",
+            "field_type": "text"
+        },
+        {
+            "name": "Build Number",
+            "description": "Specific Velocity build number, or \"latest\".",
+            "env_variable": "BUILD_NUMBER",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^[\\w.+-]+$/|max:32",
+            "field_type": "text"
+        }
+    ]
+}

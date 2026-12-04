@@ -1,0 +1,72 @@
+{
+    "key": "game-source-custom",
+    "version": 1,
+    "changelog": [
+        {
+            "version": 1,
+            "date": "2026-12-04",
+            "changes": [
+                "Added to the depot."
+            ]
+        }
+    ],
+    "category": "game",
+    "icon": "wrench",
+    "name": "Custom Source Engine Game",
+    "author": "skyport",
+    "description": "Any Source engine dedicated server SteamCMD can install anonymously: set its app id and game directory.",
+    "startup": "./srcds_run -game {{SRCDS_GAME}} -console -port {{SERVER_PORT}} +map {{SRCDS_MAP}} +maxplayers {{MAX_PLAYERS}} +ip 0.0.0.0 -strictportbind -norestart",
+    "docker_images": {
+        "Source": "ghcr.io/skyportsh/games:source"
+    },
+    "features": [],
+    "config_files": "{}",
+    "config_startup": "{\"done\":\"gameserver Steam ID\"}",
+    "config_logs": "{}",
+    "config_stop": "quit",
+    "install_container": "ghcr.io/skyportsh/installers:debian",
+    "install_entrypoint": "bash",
+    "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl tar lib32gcc-s1 lib32stdc++6\n\nif [[ ! \"${SRCDS_APPID}\" =~ ^[0-9]{1,7}$ ]]; then\n    echo \"SRCDS_APPID must be a numeric Steam app id.\"\n    exit 1\nfi\n\nmkdir -p /mnt/server/steamcmd /mnt/server/steamapps\ncd /mnt/server/steamcmd\n# The SteamCMD bootstrap archive has no published checksum from Valve; it is fetched\n# over HTTPS with --fail, and SteamCMD then validates the game files it installs.\ncurl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz\n\n# SteamCMD often fails on its first run while self-updating or before appinfo is cached, so prime and retry.\n./steamcmd.sh +quit || true\ninstalled=0\nfor attempt in 1 2 3; do\n    if ./steamcmd.sh +@sSteamCmdForcePlatformType linux +force_install_dir /mnt/server +login anonymous +app_info_update 1 +app_update \"${SRCDS_APPID}\" validate +quit; then\n        installed=1\n        break\n    fi\n    echo \"SteamCMD attempt ${attempt} failed.\"\n    sleep 3\ndone\n\nif [ \"${installed}\" != \"1\" ]; then\n    exit 1\nfi\n\n# Dedicated servers load the Steam client library from ~/.steam/sdk{32,64}; HOME is /mnt/server at runtime.\nmkdir -p /mnt/server/.steam/sdk32 /mnt/server/.steam/sdk64\ncp -v linux32/steamclient.so /mnt/server/.steam/sdk32/steamclient.so\ncp -v linux64/steamclient.so /mnt/server/.steam/sdk64/steamclient.so\n",
+    "variables": [
+        {
+            "name": "Steam App ID",
+            "description": "Dedicated server app id (https://developer.valvesoftware.com/wiki/Dedicated_Servers_List).",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|numeric|digits_between:1,7",
+            "field_type": "text"
+        },
+        {
+            "name": "Game Directory",
+            "description": "Value passed to -game (e.g. cstrike, dod, hl2mp).",
+            "env_variable": "SRCDS_GAME",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|alpha_dash|between:1,100",
+            "field_type": "text"
+        },
+        {
+            "name": "Map",
+            "description": "Initial map to load.",
+            "env_variable": "SRCDS_MAP",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|alpha_dash|max:64",
+            "field_type": "text"
+        },
+        {
+            "name": "Max Players",
+            "description": "Maximum number of players.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "24",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|min:1|max:128",
+            "field_type": "text"
+        }
+    ]
+}

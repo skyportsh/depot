@@ -1,0 +1,82 @@
+{
+    "key": "game-garrysmod",
+    "version": 1,
+    "changelog": [
+        {
+            "version": 1,
+            "date": "2026-12-04",
+            "changes": [
+                "Added to the depot."
+            ]
+        }
+    ],
+    "category": "game",
+    "icon": "puzzle",
+    "name": "Garry's Mod",
+    "author": "skyport",
+    "description": "Source-engine sandbox. Installs the Garry's Mod dedicated server (app 4020) via SteamCMD.",
+    "startup": "./srcds_run -game garrysmod -console -port {{SERVER_PORT}} +map {{SRCDS_MAP}} +maxplayers {{MAX_PLAYERS}} +gamemode {{GAMEMODE}} $( [ -z \"{{WORKSHOP_ID}}\" ] || printf %s \"+host_workshop_collection {{WORKSHOP_ID}}\" ) $( [ \"{{LUA_REFRESH}}\" == \"1\" ] || printf %s \"-disableluarefresh\" )",
+    "docker_images": {
+        "Source": "ghcr.io/skyportsh/games:source"
+    },
+    "features": [],
+    "config_files": "{}",
+    "config_startup": "{\"done\":\"VAC secure mode is activated\"}",
+    "config_logs": "{}",
+    "config_stop": "quit",
+    "install_container": "ghcr.io/skyportsh/installers:debian",
+    "install_entrypoint": "bash",
+    "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl tar lib32gcc-s1 lib32stdc++6\n\nmkdir -p /mnt/server/steamcmd\ncd /mnt/server/steamcmd\n# The SteamCMD bootstrap archive has no published checksum from Valve; it is fetched\n# over HTTPS with --fail, and SteamCMD then validates the game files it installs.\ncurl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz\n\n# SteamCMD often fails on its first run while self-updating or before appinfo is cached, so prime and retry.\n./steamcmd.sh +quit || true\nfor attempt in 1 2 3; do\n    if ./steamcmd.sh +@sSteamCmdForcePlatformType linux +force_install_dir /mnt/server +login anonymous +app_info_update 1 +app_update 4020 validate +quit; then\n        exit 0\n    fi\n    echo \"SteamCMD attempt ${attempt} failed.\"\n    sleep 3\ndone\nexit 1",
+    "variables": [
+        {
+            "name": "Map",
+            "description": "Initial map to load.",
+            "env_variable": "SRCDS_MAP",
+            "default_value": "gm_construct",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:64",
+            "field_type": "text"
+        },
+        {
+            "name": "Max Players",
+            "description": "Maximum number of players.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "32",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|min:1|max:128",
+            "field_type": "text"
+        },
+        {
+            "name": "Gamemode",
+            "description": "Initial gamemode (sandbox, ttt, darkrp, …).",
+            "env_variable": "GAMEMODE",
+            "default_value": "sandbox",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:32",
+            "field_type": "text"
+        },
+        {
+            "name": "Workshop Collection ID",
+            "description": "Optional Steam Workshop collection ID to download and mount on startup.",
+            "env_variable": "WORKSHOP_ID",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|regex:/^\\d+$/|max:32",
+            "field_type": "text"
+        },
+        {
+            "name": "Lua Auto-Refresh",
+            "description": "Automatically reload modified Lua files on disk (1 = enabled, 0 = disabled).",
+            "env_variable": "LUA_REFRESH",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|in:0,1",
+            "field_type": "text"
+        }
+    ]
+}

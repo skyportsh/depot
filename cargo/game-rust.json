@@ -1,0 +1,132 @@
+{
+    "key": "game-rust",
+    "version": 1,
+    "changelog": [
+        {
+            "version": 1,
+            "date": "2026-12-04",
+            "changes": [
+                "Added to the depot."
+            ]
+        }
+    ],
+    "category": "game",
+    "icon": "flame",
+    "name": "Rust",
+    "author": "skyport",
+    "description": "Facepunch Rust dedicated server, installed via SteamCMD.",
+    "startup": "./RustDedicated -batchmode +server.port {{SERVER_PORT}} +server.identity \"rust\" +rcon.port {{RCON_PORT}} +rcon.web true +server.hostname \"{{HOSTNAME}}\" +server.level \"{{LEVEL}}\" +server.description \"{{DESCRIPTION}}\" +server.url \"{{SERVER_URL}}\" +server.headerimage \"{{SERVER_IMG}}\" +server.maxplayers {{MAX_PLAYERS}} +rcon.password \"{{RCON_PASS}}\" +server.saveinterval {{SAVEINTERVAL}} +app.port {{APP_PORT}}",
+    "docker_images": {
+        "Rust": "ghcr.io/skyportsh/games:rust"
+    },
+    "features": [],
+    "config_files": "{}",
+    "config_startup": "{\"done\":\"Server startup complete\"}",
+    "config_logs": "{}",
+    "config_stop": "quit",
+    "install_container": "ghcr.io/skyportsh/installers:debian",
+    "install_entrypoint": "bash",
+    "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl tar lib32gcc-s1\n\nmkdir -p /mnt/server/steamcmd\ncd /mnt/server/steamcmd\n# The SteamCMD bootstrap archive has no published checksum from Valve; it is fetched\n# over HTTPS with --fail, and SteamCMD then validates the game files it installs.\ncurl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz\n\n# SteamCMD often fails on its first run while self-updating or before appinfo is cached, so prime and retry.\n./steamcmd.sh +quit || true\nfor attempt in 1 2 3; do\n    if ./steamcmd.sh +@sSteamCmdForcePlatformType linux +force_install_dir /mnt/server +login anonymous +app_info_update 1 +app_update 258550 validate +quit; then\n        exit 0\n    fi\n    echo \"SteamCMD attempt ${attempt} failed.\"\n    sleep 3\ndone\nexit 1",
+    "variables": [
+        {
+            "name": "Hostname",
+            "description": "Server name shown in the in-game browser.",
+            "env_variable": "HOSTNAME",
+            "default_value": "A Skyport Rust Server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:64",
+            "field_type": "text"
+        },
+        {
+            "name": "Level",
+            "description": "Map procedural generation seed/level.",
+            "env_variable": "LEVEL",
+            "default_value": "Procedural Map",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:64",
+            "field_type": "text"
+        },
+        {
+            "name": "Max Players",
+            "description": "Maximum players allowed online at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "40",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|min:1|max:512",
+            "field_type": "text"
+        },
+        {
+            "name": "RCON Password",
+            "description": "Password for RCON access.",
+            "env_variable": "RCON_PASS",
+            "default_value": "CHANGEME",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|min:6|max:64",
+            "field_type": "text"
+        },
+        {
+            "name": "RCON Port",
+            "description": "Port the RCON listener binds to.",
+            "env_variable": "RCON_PORT",
+            "default_value": "28016",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|min:1024|max:65535",
+            "field_type": "text"
+        },
+        {
+            "name": "App Port",
+            "description": "Rust+ companion app port.",
+            "env_variable": "APP_PORT",
+            "default_value": "28082",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|min:1024|max:65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Save Interval",
+            "description": "Seconds between automatic world saves.",
+            "env_variable": "SAVEINTERVAL",
+            "default_value": "300",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|min:60|max:3600",
+            "field_type": "text"
+        },
+        {
+            "name": "Description",
+            "description": "Long-form description displayed in the server browser.",
+            "env_variable": "DESCRIPTION",
+            "default_value": "Powered by Skyport",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255",
+            "field_type": "text"
+        },
+        {
+            "name": "Server URL",
+            "description": "Optional homepage URL.",
+            "env_variable": "SERVER_URL",
+            "default_value": "https://skyport.dev",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|url|max:255",
+            "field_type": "text"
+        },
+        {
+            "name": "Header Image",
+            "description": "URL to a 512x256 PNG header image.",
+            "env_variable": "SERVER_IMG",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|url|max:255",
+            "field_type": "text"
+        }
+    ]
+}

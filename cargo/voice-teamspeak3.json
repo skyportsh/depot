@@ -1,0 +1,92 @@
+{
+    "key": "voice-teamspeak3",
+    "version": 1,
+    "changelog": [
+        {
+            "version": 1,
+            "date": "2026-12-04",
+            "changes": [
+                "Added to the depot."
+            ]
+        }
+    ],
+    "category": "voice",
+    "icon": "headphones",
+    "name": "TeamSpeak 3 Server",
+    "author": "skyport",
+    "description": "TeamSpeak 3 server (x86_64). Starting it accepts the TeamSpeak server license; the admin token is printed on first start.",
+    "startup": "./ts3server default_voice_port={{SERVER_PORT}} query_port={{QUERY_PORT}} filetransfer_ip=0.0.0.0 filetransfer_port={{FILE_TRANSFER}} query_protocols={{QUERY_PROTOCOLS}} query_ssh_port={{QUERY_SSH}} query_http_port={{QUERY_HTTP}} license_accepted=1",
+    "docker_images": {
+        "Debian": "ghcr.io/skyportsh/images:debian"
+    },
+    "features": [],
+    "config_files": "{}",
+    "config_startup": "{\"done\":\"listening on 0.0.0.0:\"}",
+    "config_logs": "{}",
+    "config_stop": "^C",
+    "install_container": "ghcr.io/skyportsh/installers:debian",
+    "install_entrypoint": "bash",
+    "install_script": "#!/bin/bash\nset -eo pipefail\n\napt update\napt install -y curl jq tar bzip2\n\ncd /mnt/server\n\nRELEASES=$(curl -fsSL https://teamspeak.com/versions/server.json)\nLATEST_VERSION=$(echo \"${RELEASES}\" | jq -r '.linux.x86_64.version // empty')\n\nif [ -z \"${TS_VERSION}\" ] || [ \"${TS_VERSION}\" == \"latest\" ]; then\n    TS_VERSION=\"${LATEST_VERSION}\"\nfi\n\nif [[ ! \"${TS_VERSION}\" =~ ^[0-9]+(\\.[0-9]+)+$ ]]; then\n    echo \"Could not resolve TeamSpeak version ${TS_VERSION}.\"\n    exit 1\nfi\n\nARCHIVE=\"teamspeak3-server_linux_amd64-${TS_VERSION}.tar.bz2\"\ncurl -fsSL -o \"/tmp/${ARCHIVE}\" \"https://files.teamspeak-services.com/releases/server/${TS_VERSION}/${ARCHIVE}\"\n\n# TeamSpeak publishes the SHA-256 of the current release only (versions/server.json);\n# an older, pinned version is fetched over HTTPS with --fail but has no upstream hash.\nif [ \"${TS_VERSION}\" == \"${LATEST_VERSION}\" ]; then\n    EXPECTED_SHA256=$(echo \"${RELEASES}\" | jq -r '.linux.x86_64.checksum // empty')\n    if [[ ! \"${EXPECTED_SHA256}\" =~ ^[0-9a-f]{64}$ ]] || ! echo \"${EXPECTED_SHA256}  /tmp/${ARCHIVE}\" | sha256sum -c -; then\n        echo \"Checksum verification failed for the TeamSpeak server; aborting.\"\n        exit 1\n    fi\nfi\n\ntar -xjf \"/tmp/${ARCHIVE}\" --strip-components=1\nrm -f \"/tmp/${ARCHIVE}\"\n",
+    "variables": [
+        {
+            "name": "Server Version",
+            "description": "TeamSpeak server version (e.g. 3.13.9), or \"latest\".",
+            "env_variable": "TS_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^(latest|[0-9]+(\\.[0-9]+)+)$/",
+            "field_type": "text"
+        },
+        {
+            "name": "File Transfer Port",
+            "description": "Port for file transfers.",
+            "env_variable": "FILE_TRANSFER",
+            "default_value": "30033",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|integer|between:1025,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Query Port",
+            "description": "ServerQuery raw port.",
+            "env_variable": "QUERY_PORT",
+            "default_value": "10011",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|integer|between:1025,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Query SSH Port",
+            "description": "ServerQuery SSH port.",
+            "env_variable": "QUERY_SSH",
+            "default_value": "10022",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|integer|between:1025,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Query HTTP Port",
+            "description": "WebQuery HTTP port.",
+            "env_variable": "QUERY_HTTP",
+            "default_value": "10080",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|integer|between:1025,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Query Protocols",
+            "description": "Comma separated ServerQuery protocols (raw, ssh, http).",
+            "env_variable": "QUERY_PROTOCOLS",
+            "default_value": "raw,ssh",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^((raw|ssh|http),?)+$/",
+            "field_type": "text"
+        }
+    ]
+}

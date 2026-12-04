@@ -143,6 +143,7 @@ jobs:
 
       - name: Build and test (then publish if everything passes)
         env:
+          DEPOT_BUILD_RECORDS: ${{ runner.temp }}/build-records
           DEPOT_TEST_NETWORK: "1"
           DEPOT_CACHE: gha
           DEPOT_TEST_E2E: "1"
@@ -157,17 +158,85 @@ jobs:
           # shellcheck disable=SC2086
           tests/run.sh "${args[@]}" $IDS
 
+      # What was published, for the depot index (scripts/build-index.py).
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && needs.plan.outputs.publish == 'true'
+        with:
+          name: build-records-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/build-records
+          if-no-files-found: ignore
+          retention-days: 7
+
+  cargo:
+    name: cargo definitions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: scripts/build-index.py --check
+
+  # Publishes index.json on the `index` branch: the cargo catalog and every image's build
+  # history. The panel reads it from
+  # https://raw.githubusercontent.com/skyportsh/depot/index/index.json
+  index:
+    name: publish the depot index
+    needs: [plan, image, cargo]
+    if: always() && needs.plan.outputs.publish == 'true' && needs.plan.result == 'success' && needs.cargo.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: depot-index
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: build-records-*
+          path: ${{ runner.temp }}/build-records
+          merge-multiple: true
+
+      - name: Build and publish index.json
+        env:
+          SHA: ${{ github.sha }}
+          RECORDS: ${{ runner.temp }}/build-records
+          WORK: ${{ runner.temp }}/index
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --quiet origin index; then
+            git worktree add "$WORK" origin/index
+            git -C "$WORK" checkout -B index
+          else
+            git worktree add --detach "$WORK"
+            git -C "$WORK" checkout --orphan index
+            git -C "$WORK" rm -rfq .
+          fi
+          scripts/build-index.py --previous "$WORK/index.json" --records "$RECORDS" --commit "$SHA" --out "$WORK/index.json"
+          cd "$WORK"
+          git add index.json
+          if git diff --cached --quiet; then
+            echo "The index did not change."
+            exit 0
+          fi
+          git commit --quiet -m "index: $SHA"
+          git push origin index
+
   # Single check to require in branch protection.
   result:
     name: images ok
-    needs: [plan, image]
+    needs: [plan, image, cargo]
     if: always()
     runs-on: ubuntu-latest
     env:
       PLAN: ${{ needs.plan.result }}
       IMAGE: ${{ needs.image.result }}
+      CARGO: ${{ needs.cargo.result }}
     steps:
       - run: |
-          echo "plan=$PLAN image=$IMAGE"
+          echo "plan=$PLAN image=$IMAGE cargo=$CARGO"
           [ "$PLAN" = "success" ]
+          [ "$CARGO" = "success" ]
           case "$IMAGE" in success|skipped) ;; *) exit 1 ;; esac

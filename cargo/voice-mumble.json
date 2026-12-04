@@ -1,0 +1,42 @@
+{
+    "key": "voice-mumble",
+    "version": 1,
+    "changelog": [
+        {
+            "version": 1,
+            "date": "2026-12-04",
+            "changes": [
+                "Added to the depot."
+            ]
+        }
+    ],
+    "category": "voice",
+    "icon": "mic",
+    "name": "Mumble Server",
+    "author": "skyport",
+    "description": "Mumble (mumble-server) voice chat server. Settings live in murmur.ini.",
+    "startup": "mumble-server -fg -ini murmur.ini",
+    "docker_images": {
+        "Mumble": "ghcr.io/skyportsh/images:voice_mumble"
+    },
+    "features": [],
+    "config_files": "{\"murmur.ini\":{\"parser\":\"properties\",\"find\":{\"port\":\"{{server.build.default.port}}\",\"host\":\"0.0.0.0\"}}}",
+    "config_startup": "{\"done\":\"Server listening on\"}",
+    "config_logs": "{}",
+    "config_stop": "^C",
+    "install_container": "ghcr.io/skyportsh/installers:debian",
+    "install_entrypoint": "bash",
+    "install_script": "#!/bin/bash\nset -eo pipefail\n\ncd /mnt/server\n\nif [ -f murmur.ini ]; then\n    echo \"murmur.ini already exists; keeping it.\"\n    exit 0\nfi\n\n# An empty logfile makes mumble-server log to the console when run with -fg.\ncat > murmur.ini <<INI\ndatabase=/home/container/murmur.sqlite\nlogfile=\nhost=0.0.0.0\nport=64738\nusers=${MAX_USERS:-100}\nbandwidth=558000\nwelcometext=\"Welcome to this Mumble server, hosted with Skyport.\"\nserverpassword=\nINI\n",
+    "variables": [
+        {
+            "name": "Max Users",
+            "description": "Maximum users connected at once (written to murmur.ini on install).",
+            "env_variable": "MAX_USERS",
+            "default_value": "100",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|min:1|max:10000",
+            "field_type": "text"
+        }
+    ]
+}

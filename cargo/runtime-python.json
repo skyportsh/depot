@@ -1,0 +1,44 @@
+{
+    "key": "runtime-python",
+    "version": 1,
+    "changelog": [
+        {
+            "version": 1,
+            "date": "2026-12-04",
+            "changes": [
+                "Added to the depot."
+            ]
+        }
+    ],
+    "category": "runtime",
+    "icon": "terminal",
+    "name": "Python Generic",
+    "author": "skyport",
+    "description": "Generic Python runtime. Provide a script and optional requirements.txt.",
+    "startup": "python3 /home/container/{{PY_ENTRY}}",
+    "docker_images": {
+        "Python 3.14": "ghcr.io/skyportsh/images:python_3.14",
+        "Python 3.13": "ghcr.io/skyportsh/images:python_3.13",
+        "Python 3.12": "ghcr.io/skyportsh/images:python_3.12"
+    },
+    "features": [],
+    "config_files": "{}",
+    "config_startup": "{\"done\":\"Running on\"}",
+    "config_logs": "{}",
+    "config_stop": "^C",
+    "install_container": "ghcr.io/skyportsh/installers:debian",
+    "install_entrypoint": "bash",
+    "install_script": "#!/bin/bash\nset -eo pipefail\n\ncd /mnt/server\ncat > main.py <<'PY'\nimport os\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nclass Handler(BaseHTTPRequestHandler):\n    def do_GET(self):\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(b'Hello from Skyport Python generic\\n')\n\nport = int(os.environ.get('SERVER_PORT', '8000'))\nprint(f'Running on 0.0.0.0:{port}')\nHTTPServer(('0.0.0.0', port), Handler).serve_forever()\nPY",
+    "variables": [
+        {
+            "name": "Entrypoint",
+            "description": "Python file to execute on start.",
+            "env_variable": "PY_ENTRY",
+            "default_value": "main.py",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:128",
+            "field_type": "text"
+        }
+    ]
+}

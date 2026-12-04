@@ -1,0 +1,31 @@
+{
+    "key": "game-hytale",
+    "version": 1,
+    "changelog": [
+        {
+            "version": 1,
+            "date": "2026-12-04",
+            "changes": [
+                "Added to the depot."
+            ]
+        }
+    ],
+    "category": "game",
+    "icon": "gem",
+    "name": "Hytale",
+    "author": "skyport",
+    "description": "Hytale runtime image scaffold. Drop your build into /mnt/server after install.",
+    "startup": "./start.sh",
+    "docker_images": {
+        "Hytale": "ghcr.io/skyportsh/games:hytale"
+    },
+    "features": [],
+    "config_files": "{}",
+    "config_startup": "{\"done\":\"Server ready\"}",
+    "config_logs": "{}",
+    "config_stop": "stop",
+    "install_container": "ghcr.io/skyportsh/installers:debian",
+    "install_entrypoint": "bash",
+    "install_script": "#!/bin/bash\nset -eo pipefail\n\ncd /mnt/server\ncat > start.sh <<'SH'\n#!/bin/bash\necho \"Hytale starter — drop your build into /mnt/server then customise this start.sh\"\nsleep infinity\nSH\nchmod +x start.sh",
+    "variables": []
+}

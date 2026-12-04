@@ -1,0 +1,25 @@
+{
+    "source_url": "https://github.com/skyportsh/depot",
+    "categories": [
+        {
+            "key": "minecraft",
+            "label": "Minecraft",
+            "description": "Vanilla, modded and proxy Java Minecraft servers."
+        },
+        {
+            "key": "game",
+            "label": "Games",
+            "description": "Dedicated game servers running on the depot images."
+        },
+        {
+            "key": "runtime",
+            "label": "Runtimes",
+            "description": "Generic language runtimes for custom workloads."
+        },
+        {
+            "key": "voice",
+            "label": "Voice",
+            "description": "Voice chat servers."
+        }
+    ]
+}

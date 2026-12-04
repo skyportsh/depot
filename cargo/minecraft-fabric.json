@@ -1,0 +1,69 @@
+{
+    "key": "minecraft-fabric",
+    "version": 1,
+    "changelog": [
+        {
+            "version": 1,
+            "date": "2026-12-04",
+            "changes": [
+                "Added to the depot."
+            ]
+        }
+    ],
+    "category": "minecraft",
+    "icon": "puzzle",
+    "name": "Minecraft: Fabric",
+    "author": "skyport",
+    "description": "Lightweight Fabric mod-loader server. Drop mods into /mods after install.",
+    "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}} nogui",
+    "docker_images": {
+        "Java 25": "ghcr.io/skyportsh/images:java_25",
+        "Java 21": "ghcr.io/skyportsh/images:java_21",
+        "Java 17": "ghcr.io/skyportsh/images:java_17",
+        "Java 16": "ghcr.io/skyportsh/images:java_16",
+        "Java 11": "ghcr.io/skyportsh/images:java_11",
+        "Java 8": "ghcr.io/skyportsh/images:java_8"
+    },
+    "features": [
+        "eula"
+    ],
+    "config_files": "{\"server.properties\":{\"parser\":\"properties\",\"find\":{\"server-ip\":\"0.0.0.0\",\"server-port\":\"{{server.build.default.port}}\",\"query.port\":\"{{server.build.default.port}}\"}}}",
+    "config_startup": "{\"done\":\")! For help, type\"}",
+    "config_logs": "{}",
+    "config_stop": "stop",
+    "install_container": "ghcr.io/skyportsh/installers:debian",
+    "install_entrypoint": "bash",
+    "install_script": "#!/bin/bash\nset -euo pipefail\n\napt update\napt install -y curl jq\n\ncd /mnt/server\n\nAPI=\"https://meta.fabricmc.net/v2/versions\"\nMINECRAFT_VERSION=\"${MINECRAFT_VERSION:-latest}\"\nLOADER_VERSION=\"${LOADER_VERSION:-latest}\"\n\n# Newest stable entry of a Fabric meta listing.\nlatest_stable() {\n    curl -fsSL \"${API}/$1\" | jq -r 'map(select(.stable))[0].version'\n}\n\nif [ \"${MINECRAFT_VERSION}\" == \"latest\" ]; then\n    MINECRAFT_VERSION=$(latest_stable game)\nfi\n\nif [ \"${LOADER_VERSION}\" == \"latest\" ]; then\n    LOADER_VERSION=$(latest_stable loader)\nfi\n\nINSTALLER_VERSION=$(latest_stable installer)\n\necho \"Installing Fabric ${LOADER_VERSION} for Minecraft ${MINECRAFT_VERSION}.\"\n# The Fabric server launcher is generated on demand by meta.fabricmc.net and\n# has no published checksum, so it can only be fetched over HTTPS with --fail.\n# The launcher verifies the Mojang server jar it downloads on first start.\ncurl -fsSL -o \"${SERVER_JARFILE}\" \"${API}/loader/${MINECRAFT_VERSION}/${LOADER_VERSION}/${INSTALLER_VERSION}/server/jar\"\n\nmkdir -p mods\necho \"eula=true\" > eula.txt",
+    "variables": [
+        {
+            "name": "Server Jar File",
+            "description": "Filename the Fabric jar is saved to.",
+            "env_variable": "SERVER_JARFILE",
+            "default_value": "server.jar",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Minecraft Version",
+            "description": "Minecraft version. Use \"latest\" for the newest release.",
+            "env_variable": "MINECRAFT_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^[\\w.+-]+$/|max:32",
+            "field_type": "text"
+        },
+        {
+            "name": "Loader Version",
+            "description": "Fabric loader version, or \"latest\".",
+            "env_variable": "LOADER_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:/^[\\w.+-]+$/|max:32",
+            "field_type": "text"
+        }
+    ]
+}
