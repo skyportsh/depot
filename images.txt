@@ -19,7 +19,7 @@ os-debian-dev|oses/debian|oses/debian/Dockerfile.dev|ghcr.io/skyportsh/images:de
 
 # --- Installers -------------------------------------------------------------
 installer-alpine|installers|installers/alpine/Dockerfile|ghcr.io/skyportsh/installers:alpine|linux/amd64,linux/arm64|installer-alpine||||60
-installer-debian|installers|installers/debian/Dockerfile|ghcr.io/skyportsh/installers:debian|linux/amd64|installer-debian||||200
+installer-debian|installers|installers/debian/Dockerfile|ghcr.io/skyportsh/installers:debian|linux/amd64,linux/arm64|installer-debian||||200
 
 # --- Go ----------------------------------------------------------------------
 go-1.14|go|go/1.14/Dockerfile|ghcr.io/skyportsh/images:go_1.14|linux/amd64,linux/arm64|go|1.14|||500

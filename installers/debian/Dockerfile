@@ -30,8 +30,13 @@ LABEL       org.opencontainers.image.licenses=MIT
 
 ENV         DEBIAN_FRONTEND=noninteractive
 
-RUN         dpkg --add-architecture i386 \
-                && apt-get update \
+# Install scripts run as root in this image. On amd64 the i386 libraries steamcmd needs are added.
+RUN         apt-get update \
                 && apt-get upgrade -y \
-                && apt-get install -y --no-install-recommends ca-certificates curl lib32gcc-s1 libsdl2-2.0-0:i386 git jq wget \
+                && apt-get install -y --no-install-recommends ca-certificates curl git jq wget \
+                && if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
+                    dpkg --add-architecture i386 \
+                    && apt-get update \
+                    && apt-get install -y --no-install-recommends lib32gcc-s1 libsdl2-2.0-0:i386; \
+                fi \
                 && rm -rf /var/lib/apt/lists/*
