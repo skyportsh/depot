@@ -63,7 +63,7 @@ def manifest():
 
 
 def load_cargo():
-    """The categories and the cargo entries, sorted by category then key."""
+    """The categories and the cargo entries, in category order, then by name."""
     with open(os.path.join(ROOT, "cargo", "categories.json"), encoding="utf-8") as handle:
         categories = json.load(handle)
     items = []
@@ -74,6 +74,9 @@ def load_cargo():
             item = json.load(handle)
         item["_path"] = os.path.relpath(path, ROOT)
         items.append(item)
+    order = [category["key"] for category in categories.get("categories", [])]
+    rank = lambda item: order.index(item.get("category")) if item.get("category") in order else len(order)
+    items.sort(key=lambda item: (rank(item), str(item.get("name", "")).lower(), str(item.get("key", ""))))
     return categories, items
 
 
