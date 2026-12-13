@@ -9,17 +9,37 @@ apt install -y curl jq
 cd /mnt/server
 
 API="https://fill.papermc.io/v3/projects/paper"
+BUILD_JSON=""
 
 if [ -z "${MINECRAFT_VERSION}" ] || [ "${MINECRAFT_VERSION}" == "latest" ]; then
-    # Newest stable version (skip release candidates and pre-releases).
-    MINECRAFT_VERSION=$(curl -fsSL "${API}" | jq -r '[.versions[][] | select(test("-(rc|pre|snapshot)") | not)] | .[0]')
+    # Newest version that has a stable build (skip RCs, pre-releases, and alpha-only versions).
+    CANDIDATES=$(curl -fsSL "${API}" | jq -r '.versions[][] | select(test("-(rc|pre|snapshot)") | not)')
+    if [ -z "${BUILD_NUMBER}" ] || [ "${BUILD_NUMBER}" == "latest" ]; then
+        while IFS= read -r VER; do
+            [ -z "${VER}" ] && continue
+            CANDIDATE_BUILD=$(curl -fsSL "${API}/versions/${VER}/builds" | jq -c '[.[] | select(.channel == "STABLE")] | .[0] // empty')
+            if [ -n "${CANDIDATE_BUILD}" ]; then
+                MINECRAFT_VERSION="${VER}"
+                BUILD_JSON="${CANDIDATE_BUILD}"
+                break
+            fi
+        done <<< "${CANDIDATES}"
+    else
+        MINECRAFT_VERSION=$(echo "${CANDIDATES}" | head -n 1)
+    fi
+    if [ -z "${MINECRAFT_VERSION}" ] || [ "${MINECRAFT_VERSION}" == "latest" ]; then
+        echo "Could not resolve a stable Paper version."
+        exit 1
+    fi
 fi
 
-if [ -z "${BUILD_NUMBER}" ] || [ "${BUILD_NUMBER}" == "latest" ]; then
-    # Newest stable build of that version.
-    BUILD_JSON=$(curl -fsSL "${API}/versions/${MINECRAFT_VERSION}/builds" | jq -c '[.[] | select(.channel == "STABLE")] | .[0]')
-else
-    BUILD_JSON=$(curl -fsSL "${API}/versions/${MINECRAFT_VERSION}/builds/${BUILD_NUMBER}")
+if [ -z "${BUILD_JSON}" ]; then
+    if [ -z "${BUILD_NUMBER}" ] || [ "${BUILD_NUMBER}" == "latest" ]; then
+        # Newest stable build of the requested version.
+        BUILD_JSON=$(curl -fsSL "${API}/versions/${MINECRAFT_VERSION}/builds" | jq -c '[.[] | select(.channel == "STABLE")] | .[0]')
+    else
+        BUILD_JSON=$(curl -fsSL "${API}/versions/${MINECRAFT_VERSION}/builds/${BUILD_NUMBER}")
+    fi
 fi
 
 DOWNLOAD_URL=$(echo "${BUILD_JSON}" | jq -r '.downloads["server:default"].url')
